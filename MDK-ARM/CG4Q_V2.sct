@@ -1,0 +1,13 @@
+; CG4Q COS。最后 1KB（0x0087FC00）留给安全存储，链接器不得占用。
+
+LR_ROM1 0x00800000 0x0007FC00  {
+  ER_ROM1 0x00800000 0x0007FC00  {
+   *.o (RESET, +First)
+   *(InRoot$$Sections)
+   .ANY (+RO)
+  }
+
+  RW_RAM1 0x20000000 0x0001FFFC  {
+   .ANY (+RW +ZI)
+  }
+}

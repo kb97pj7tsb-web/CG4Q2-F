@@ -1,0 +1,1104 @@
+Component: ARM Compiler 5.06 update 6 (build 750) Tool: armlink [4d35ed]
+
+==============================================================================
+
+Section Cross References
+
+    startup_cmsdk_cm3.o(RESET) refers to startup_cmsdk_cm3.o(STACK) for __initial_sp
+    startup_cmsdk_cm3.o(RESET) refers to startup_cmsdk_cm3.o(.text) for Reset_Handler
+    startup_cmsdk_cm3.o(RESET) refers to main.o(.text) for HardFault_Handler
+    startup_cmsdk_cm3.o(RESET) refers to flash.o(.text) for FLASH_IRQHandler
+    startup_cmsdk_cm3.o(RESET) refers to spi.o(.text) for SPI0_IRQHandler
+    startup_cmsdk_cm3.o(RESET) refers to uart.o(.text) for UART0_IRQHandler
+    startup_cmsdk_cm3.o(RESET) refers to dma.o(.text) for DMAC0_Handler
+    startup_cmsdk_cm3.o(.text) refers to main.o(.text) for SystemInit
+    startup_cmsdk_cm3.o(.text) refers to entry.o(.ARM.Collect$$$$00000000) for __main
+    cpr.o(.text) refers to flash.o(.text) for flash_init
+    flash.o(.text) refers to flash.o(.data) for flash_int_status
+    uart.o(.text) refers to memseta.o(.text) for __aeabi_memclr4
+    uart.o(.text) refers to uart.o(.bss) for uart_status
+    spi.o(.text) refers to memseta.o(.text) for __aeabi_memclr4
+    spi.o(.text) refers to dma.o(.text) for DMA_Init
+    spi.o(.text) refers to spi.o(.data) for spi_state
+    spi.o(.text) refers to spi.o(.bss) for spi_packet
+    dma.o(.text) refers to dma.o(.data) for dma_status
+    main.o(.text) refers to uart.o(.text) for Uart_Init
+    main.o(.text) refers to se_store.o(.text) for se_root_ready
+    main.o(.text) refers to icache.o(.text) for init_cache_enable
+    main.o(.text) refers to cpr.o(.text) for Sysclk_Config
+    main.o(.text) refers to se_spi.o(.text) for se_spi_init
+    main.o(.text) refers to main.o(.constdata) for hex
+    main.o(.text) refers to main.o(.data) for g_ms
+    se_store.o(.text) refers to sha1_sm3.o(.text) for SM3_Init
+    se_store.o(.text) refers to flash.o(.text) for flash_page_write_main
+    se_store.o(.text) refers to memcmp.o(.text) for memcmp
+    se_store.o(.text) refers to random.o(.text) for GetRandom
+    se_store.o(.text) refers to se_store.o(.bss) for g_rec
+    se_store.o(.text) refers to se_store.o(.data) for g_ready
+    se_store.o(.text) refers to memcpya.o(.text) for __aeabi_memcpy
+    se_spi.o(.text) refers to se_store.o(.text) for se_root_ready
+    se_spi.o(.text) refers to spi.o(.text) for SPI_Init
+    se_spi.o(.text) refers to cpr.o(.text) for Enter_Power_Control
+    se_spi.o(.text) refers to se_spi.o(.data) for n
+    se_spi.o(.text) refers to se_spi.o(.bss) for req
+    random.o(.text) refers to memcpya.o(.text) for __aeabi_memcpy
+    random.o(.text) refers to des_drv.o(.text) for DES_Crypto_Drv
+    random.o(.text) refers to sm4_drv.o(.text) for SM4_Crypto_Drv
+    random.o(.text) refers to sm3_drv.o(.text) for SM3_Sha1_do
+    sha1_sm3.o(.text) refers to memcpya.o(.text) for __aeabi_memcpy4
+    sha1_sm3.o(.text) refers to sm3_drv.o(.text) for SM3_Sha1_do
+    sha1_sm3.o(.text) refers to memseta.o(.text) for __aeabi_memclr4
+    des_drv.o(.text) refers to memcpya.o(.text) for __aeabi_memcpy
+    des_drv.o(.text) refers to key_mov_drv.o(.text) for Key_WordsMov
+    des_drv.o(.text) refers to random.o(.text) for GetRandom
+    des_drv.o(.text) refers to memcmp.o(.text) for memcmp
+    sm3_drv.o(.text) refers to memcpya.o(.text) for __aeabi_memcpy
+    sm4_drv.o(.text) refers to memcpya.o(.text) for __aeabi_memcpy
+    sm4_drv.o(.text) refers to key_mov_drv.o(.text) for Key_WordsMov
+    sm4_drv.o(.text) refers to common_tool.o(.text) for xor16
+    sm4_drv.o(.text) refers to random.o(.text) for GetRandom
+    sm4_drv.o(.text) refers to memcmp.o(.text) for memcmp
+    entry.o(.ARM.Collect$$$$00000000) refers (Special) to entry10a.o(.ARM.Collect$$$$0000000D) for __rt_final_cpp
+    entry.o(.ARM.Collect$$$$00000000) refers (Special) to entry11a.o(.ARM.Collect$$$$0000000F) for __rt_final_exit
+    entry.o(.ARM.Collect$$$$00000000) refers (Special) to entry7b.o(.ARM.Collect$$$$00000008) for _main_clock
+    entry.o(.ARM.Collect$$$$00000000) refers (Special) to entry8b.o(.ARM.Collect$$$$0000000A) for _main_cpp_init
+    entry.o(.ARM.Collect$$$$00000000) refers (Special) to entry9a.o(.ARM.Collect$$$$0000000B) for _main_init
+    entry.o(.ARM.Collect$$$$00000000) refers (Special) to entry5.o(.ARM.Collect$$$$00000004) for _main_scatterload
+    entry.o(.ARM.Collect$$$$00000000) refers (Special) to entry2.o(.ARM.Collect$$$$00000001) for _main_stk
+    entry2.o(.ARM.Collect$$$$00000001) refers to entry2.o(.ARM.Collect$$$$00002712) for __lit__00000000
+    entry2.o(.ARM.Collect$$$$00002712) refers to startup_cmsdk_cm3.o(STACK) for __initial_sp
+    entry2.o(__vectab_stack_and_reset_area) refers to startup_cmsdk_cm3.o(STACK) for __initial_sp
+    entry2.o(__vectab_stack_and_reset_area) refers to entry.o(.ARM.Collect$$$$00000000) for __main
+    entry5.o(.ARM.Collect$$$$00000004) refers to init.o(.text) for __scatterload
+    entry9a.o(.ARM.Collect$$$$0000000B) refers to main.o(.text) for main
+    entry9b.o(.ARM.Collect$$$$0000000C) refers to main.o(.text) for main
+    init.o(.text) refers to entry5.o(.ARM.Collect$$$$00000004) for __main_after_scatterload
+
+
+==============================================================================
+
+Removing Unused input sections from the image.
+
+    Removing startup_cmsdk_cm3.o(HEAP), (0 bytes).
+    Removing cpr.o(.rev16_text), (4 bytes).
+    Removing cpr.o(.revsh_text), (4 bytes).
+    Removing flash.o(.rev16_text), (4 bytes).
+    Removing flash.o(.revsh_text), (4 bytes).
+    Removing uart.o(.rev16_text), (4 bytes).
+    Removing uart.o(.revsh_text), (4 bytes).
+    Removing spi.o(.rev16_text), (4 bytes).
+    Removing spi.o(.revsh_text), (4 bytes).
+    Removing dma.o(.rev16_text), (4 bytes).
+    Removing dma.o(.revsh_text), (4 bytes).
+    Removing common_tool.o(.rev16_text), (4 bytes).
+    Removing common_tool.o(.revsh_text), (4 bytes).
+    Removing main.o(.rev16_text), (4 bytes).
+    Removing main.o(.revsh_text), (4 bytes).
+    Removing se_store.o(.rev16_text), (4 bytes).
+    Removing se_store.o(.revsh_text), (4 bytes).
+    Removing se_spi.o(.rev16_text), (4 bytes).
+    Removing se_spi.o(.revsh_text), (4 bytes).
+    Removing random.o(.rev16_text), (4 bytes).
+    Removing random.o(.revsh_text), (4 bytes).
+    Removing sha1_sm3.o(.rev16_text), (4 bytes).
+    Removing sha1_sm3.o(.revsh_text), (4 bytes).
+    Removing des_drv.o(.rev16_text), (4 bytes).
+    Removing des_drv.o(.revsh_text), (4 bytes).
+    Removing sm3_drv.o(.rev16_text), (4 bytes).
+    Removing sm3_drv.o(.revsh_text), (4 bytes).
+    Removing sm4_drv.o(.rev16_text), (4 bytes).
+    Removing sm4_drv.o(.revsh_text), (4 bytes).
+
+29 unused section(s) (total 112 bytes) removed from the image.
+
+==============================================================================
+
+Image Stack Usage Information.
+
+Maximum stack usage for Image.
+
+Maximum Stack Usage for main 0x290 bytes.
+Call chain for maximum stack usage:
+main => se_spi_poll => handle_frame => se_pwd_enroll => password_matches => hash_password => sm3_256 => SM3_Final => SM3_Update => SM3_Process => SM3_Sha1_do
+
+Maximum stack usage per global function.
+
+Maximum Stack Usage for Get_PLL_Clk_Record 0x8 bytes.
+Call chain for maximum stack usage:
+Get_PLL_Clk_Record
+
+Maximum Stack Usage for Sysclk_Config 0x28 bytes.
+Call chain for maximum stack usage:
+Sysclk_Config => Get_PLL_Clk_Record
+
+Maximum Stack Usage for flash_normal_write_base 0x14 bytes.
+Call chain for maximum stack usage:
+flash_normal_write_base
+
+Maximum Stack Usage for flash_page_write_main 0x3c bytes.
+Call chain for maximum stack usage:
+flash_page_write_main => flash_normal_write_base
+
+Maximum Stack Usage for Uart_Init 0x30 bytes.
+Call chain for maximum stack usage:
+Uart_Init => Uart_SetBaudrate
+
+Maximum Stack Usage for Uart_putchar 0x8 bytes.
+Call chain for maximum stack usage:
+Uart_putchar
+
+Maximum Stack Usage for UART0_IRQHandler 0x18 bytes.
+Call chain for maximum stack usage:
+UART0_IRQHandler => UART_Trans_Process
+
+Maximum Stack Usage for UART1_IRQHandler 0x18 bytes.
+Call chain for maximum stack usage:
+UART1_IRQHandler => UART_Trans_Process
+
+Maximum Stack Usage for SPI_Init 0x44 bytes.
+Call chain for maximum stack usage:
+SPI_Init => DMA_Init
+
+Maximum Stack Usage for SPI0_IRQHandler 0x48 bytes.
+Call chain for maximum stack usage:
+SPI0_IRQHandler => TX_RX_Process => DMA_Single_Move => DMA_Waiting_Compelete
+
+Maximum Stack Usage for SPI1_IRQHandler 0x48 bytes.
+Call chain for maximum stack usage:
+SPI1_IRQHandler => TX_RX_Process => DMA_Single_Move => DMA_Waiting_Compelete
+
+Maximum Stack Usage for DMAC0_Handler 0x10 bytes.
+Call chain for maximum stack usage:
+DMAC0_Handler => DMA_Check_Channel
+
+Maximum Stack Usage for DMAC1_Handler 0x10 bytes.
+Call chain for maximum stack usage:
+DMAC1_Handler => DMA_Check_Channel
+
+Maximum Stack Usage for DMA_Init 0x14 bytes.
+Call chain for maximum stack usage:
+DMA_Init
+
+Maximum Stack Usage for DMA_Waiting_Compelete 0x8 bytes.
+Call chain for maximum stack usage:
+DMA_Waiting_Compelete
+
+Maximum Stack Usage for DMA_Single_Move 0x20 bytes.
+Call chain for maximum stack usage:
+DMA_Single_Move => DMA_Waiting_Compelete
+
+Maximum Stack Usage for xor16 0xc bytes.
+Call chain for maximum stack usage:
+xor16
+
+Maximum Stack Usage for main 0x290 bytes.
+Call chain for maximum stack usage:
+main => se_spi_poll => handle_frame => se_pwd_enroll => password_matches => hash_password => sm3_256 => SM3_Final => SM3_Update => SM3_Process => SM3_Sha1_do
+
+Maximum Stack Usage for se_init 0x11c bytes.
+Call chain for maximum stack usage:
+se_init => create_root => GetRandom => DES_Crypto_Drv => GetRandom (Cycle)
+
+Maximum Stack Usage for se_pwd_enroll 0x1d8 bytes.
+Call chain for maximum stack usage:
+se_pwd_enroll => password_matches => hash_password => sm3_256 => SM3_Final => SM3_Update => SM3_Process => SM3_Sha1_do
+
+Maximum Stack Usage for se_pwd_clear 0x5c bytes.
+Call chain for maximum stack usage:
+se_pwd_clear => store_commit => flash_page_write_main => flash_normal_write_base
+
+Maximum Stack Usage for se_pwd_verify 0x1b8 bytes.
+Call chain for maximum stack usage:
+se_pwd_verify => password_matches => hash_password => sm3_256 => SM3_Final => SM3_Update => SM3_Process => SM3_Sha1_do
+
+Maximum Stack Usage for se_fail_add 0x5c bytes.
+Call chain for maximum stack usage:
+se_fail_add => store_commit => flash_page_write_main => flash_normal_write_base
+
+Maximum Stack Usage for se_fail_get 0x10 bytes.
+Call chain for maximum stack usage:
+se_fail_get
+
+Maximum Stack Usage for se_fail_clear 0x5c bytes.
+Call chain for maximum stack usage:
+se_fail_clear => store_commit => flash_page_write_main => flash_normal_write_base
+
+Maximum Stack Usage for se_audit_append 0x1b0 bytes.
+Call chain for maximum stack usage:
+se_audit_append => sm3_256 => SM3_Final => SM3_Update => SM3_Process => SM3_Sha1_do
+
+Maximum Stack Usage for se_spi_init 0x9c bytes.
+Call chain for maximum stack usage:
+se_spi_init => SPI_Init => DMA_Init
+
+Maximum Stack Usage for se_spi_poll 0x238 bytes.
+Call chain for maximum stack usage:
+se_spi_poll => handle_frame => se_pwd_enroll => password_matches => hash_password => sm3_256 => SM3_Final => SM3_Update => SM3_Process => SM3_Sha1_do
+
+Maximum Stack Usage for se_idle_sleep 0x8 bytes.
+Call chain for maximum stack usage:
+se_idle_sleep
+
+Maximum Stack Usage for GainRandom 0x20 bytes.
+Call chain for maximum stack usage:
+GainRandom
+
+Maximum Stack Usage for RngChiSquareCheck 0x20 bytes.
+Call chain for maximum stack usage:
+RngChiSquareCheck
+
+Maximum Stack Usage for GetRandom 0x10c bytes.
+Call chain for maximum stack usage:
+GetRandom => DES_Crypto_Drv => GetRandom (Cycle)
+
+Maximum Stack Usage for SM3_Update 0x60 bytes.
+Call chain for maximum stack usage:
+SM3_Update => SM3_Process => SM3_Sha1_do
+
+Maximum Stack Usage for SM3_Final 0xc0 bytes.
+Call chain for maximum stack usage:
+SM3_Final => SM3_Update => SM3_Process => SM3_Sha1_do
+
+Maximum Stack Usage for DES_Crypto_Drv 0x6c bytes.
+Call chain for maximum stack usage:
+DES_Crypto_Drv => GetRandom (Cycle)
+
+Maximum Stack Usage for SM3_Sha1_do 0x30 bytes.
+Call chain for maximum stack usage:
+SM3_Sha1_do
+
+Maximum Stack Usage for SM4_Crypto_Drv 0x64 bytes.
+Call chain for maximum stack usage:
+SM4_Crypto_Drv => GetRandom (Cycle)
+
+Stack Usage for functions.
+
+Stack Usage for __main unknown bytes.
+Stack Usage for _main_stk unknown bytes.
+Stack Usage for _main_scatterload unknown bytes.
+Stack Usage for __main_after_scatterload unknown bytes.
+Stack Usage for _main_clock unknown bytes.
+Stack Usage for _main_cpp_init unknown bytes.
+Stack Usage for _main_init unknown bytes.
+Stack Usage for __rt_final_cpp unknown bytes.
+Stack Usage for __rt_final_exit unknown bytes.
+Stack Usage for Reset_Handler 0x0 bytes.
+Stack Usage for NMI_Handler 0x0 bytes.
+Stack Usage for DebugMon_Handler 0x0 bytes.
+Stack Usage for PendSV_Handler 0x0 bytes.
+Stack Usage for ADC_Handler 0x0 bytes.
+Stack Usage for AES_IRQHandler 0x0 bytes.
+Stack Usage for BIGNUM_IRQHandler 0x0 bytes.
+Stack Usage for DES_IRQHandler 0x0 bytes.
+Stack Usage for DMAC2_Handler 0x0 bytes.
+Stack Usage for DMAC3_Handler 0x0 bytes.
+Stack Usage for DMAC_Handler 0x0 bytes.
+Stack Usage for GPIO_IRQHandler 0x0 bytes.
+Stack Usage for I2C_IRQHandler 0x0 bytes.
+Stack Usage for ISO7816_0_IRQHandler 0x0 bytes.
+Stack Usage for ISO7816_0_RESET_IRQHandler 0x0 bytes.
+Stack Usage for ISO7816_1_IRQHandler 0x0 bytes.
+Stack Usage for ISO7816_1_RESET_IRQHandler 0x0 bytes.
+Stack Usage for KEYBOARD_Handler 0x0 bytes.
+Stack Usage for LOGIC_SECURITY_IRQHandler 0x0 bytes.
+Stack Usage for MEXP_IRQHandler 0x0 bytes.
+Stack Usage for MODINV_IRQHandler 0x0 bytes.
+Stack Usage for PCI_IRQHandler 0x0 bytes.
+Stack Usage for PLL_LOCK_Handler 0x0 bytes.
+Stack Usage for PWM0_Handler 0x0 bytes.
+Stack Usage for PWM1_Handler 0x0 bytes.
+Stack Usage for PWM2_Handler 0x0 bytes.
+Stack Usage for PWM3_Handler 0x0 bytes.
+Stack Usage for PWM_Handler 0x0 bytes.
+Stack Usage for RNG_Handler 0x0 bytes.
+Stack Usage for RTC_Handler 0x0 bytes.
+Stack Usage for SECURITY_IRQHandler 0x0 bytes.
+Stack Usage for SHA256_IRQHandler 0x0 bytes.
+Stack Usage for SM1_IRQHandler 0x0 bytes.
+Stack Usage for SM2_ECC_IRQHandler 0x0 bytes.
+Stack Usage for SM2_KP_IRQHandler 0x0 bytes.
+Stack Usage for SM3_IRQHandler 0x0 bytes.
+Stack Usage for SM4_IRQHandler 0x0 bytes.
+Stack Usage for SQI_Handler 0x0 bytes.
+Stack Usage for TIMER0_IRQHandler 0x0 bytes.
+Stack Usage for TIMER1_IRQHandler 0x0 bytes.
+Stack Usage for TIMER2_IRQHandler 0x0 bytes.
+Stack Usage for USB_IRQHandler 0x0 bytes.
+Stack Usage for WDT0_IRQHandler 0x0 bytes.
+Stack Usage for WDT1_IRQHandler 0x0 bytes.
+Stack Usage for init_cache_enable 0x0 bytes.
+Stack Usage for config_cache_enable 0x0 bytes.
+Stack Usage for cache_disable 0x0 bytes.
+Stack Usage for Get_PLL_Clk_Record 0x8 bytes.
+Stack Usage for Sysclk_Config 0x20 bytes.
+Stack Usage for Cryclk_Switch 0x0 bytes.
+Stack Usage for Enter_Power_Control 0x0 bytes.
+Stack Usage for flash_init 0x0 bytes.
+Stack Usage for flash_chip_erase 0x0 bytes.
+Stack Usage for flash_page_erase 0x0 bytes.
+Stack Usage for flash_normal_write_base 0x14 bytes.
+Stack Usage for flash_normal_write 0x10 bytes.
+Stack Usage for flash_onerow_write_base 0x18 bytes.
+Stack Usage for FLASH_IRQHandler 0x0 bytes.
+Stack Usage for flash_page_write_main 0x28 bytes.
+Stack Usage for flash_page_write_main_noVerify 0x20 bytes.
+Stack Usage for flash_page_write_main_oneVerify 0x20 bytes.
+Stack Usage for flash_page_write_nvr 0x20 bytes.
+Stack Usage for flash_write_nvr_random 0x424 bytes.
+Stack Usage for flash_read_chipid 0x0 bytes.
+Stack Usage for set_to_bootloader 0xc bytes.
+Stack Usage for Uart_Init 0x20 bytes.
+Stack Usage for Uart_Send 0x10 bytes.
+Stack Usage for Uart_Receive 0xc bytes.
+Stack Usage for Uart_getchar 0x0 bytes.
+Stack Usage for Uart_putchar 0x8 bytes.
+Stack Usage for Uart_Send_INT 0xc bytes.
+Stack Usage for Uart_Receive_INT 0xc bytes.
+Stack Usage for UART_Send_End 0x0 bytes.
+Stack Usage for UART_Recv_End 0x18 bytes.
+Stack Usage for Uart_Close 0x8 bytes.
+Stack Usage for UART0_IRQHandler 0x8 bytes.
+Stack Usage for UART1_IRQHandler 0x8 bytes.
+Stack Usage for SPI_FIFO_Reset 0x0 bytes.
+Stack Usage for SPI_Init 0x30 bytes.
+Stack Usage for SPI_ReadWriteByte 0x0 bytes.
+Stack Usage for SPI_POLL_Transmit 0x30 bytes.
+Stack Usage for SPI_INT_Transmit 0x10 bytes.
+Stack Usage for SPI_CheckState 0x20 bytes.
+Stack Usage for SPI_Close 0x8 bytes.
+Stack Usage for SPI0_IRQHandler 0x8 bytes.
+Stack Usage for SPI1_IRQHandler 0x8 bytes.
+Stack Usage for DMAC0_Handler 0x8 bytes.
+Stack Usage for DMAC1_Handler 0x8 bytes.
+Stack Usage for DMA_List_Init 0x0 bytes.
+Stack Usage for DMA_List_Add 0x0 bytes.
+Stack Usage for DMA_List_Del 0x8 bytes.
+Stack Usage for DMA_List_Intsert 0xc bytes.
+Stack Usage for DMA_List_Get_Node 0x0 bytes.
+Stack Usage for DMA_List_Get_Length 0x0 bytes.
+Stack Usage for DMA_Init 0x14 bytes.
+Stack Usage for DMA_DeInit 0x0 bytes.
+Stack Usage for DMA_Waiting_Compelete 0x8 bytes.
+Stack Usage for DMA_Single_Move 0x18 bytes.
+Stack Usage for DMA_Reload_Move 0x20 bytes.
+Stack Usage for DMA_Reload_Move_test 0x20 bytes.
+Stack Usage for DMA_Link_Move 0x10 bytes.
+Stack Usage for DMA_Get_Status 0x8 bytes.
+Stack Usage for DMA_Single_Move_Sqi 0x14 bytes.
+Stack Usage for DMA_Reload_Move_Sqi 0x14 bytes.
+Stack Usage for delay 0x0 bytes.
+Stack Usage for xor16 0xc bytes.
+Stack Usage for main 0x58 bytes.
+Stack Usage for SysTick_Handler 0x0 bytes.
+Stack Usage for SystemInit 0x0 bytes.
+Stack Usage for SVC_Handler 0x0 bytes.
+Stack Usage for HardFault_Handler 0x0 bytes.
+Stack Usage for MemManage_Handler 0x0 bytes.
+Stack Usage for BusFault_Handler 0x0 bytes.
+Stack Usage for UsageFault_Handler 0x0 bytes.
+Stack Usage for se_init 0x8 bytes.
+Stack Usage for se_root_ready 0x0 bytes.
+Stack Usage for se_pwd_enroll 0x38 bytes.
+Stack Usage for se_pwd_clear 0x10 bytes.
+Stack Usage for se_pwd_verify 0x18 bytes.
+Stack Usage for se_fail_add 0x10 bytes.
+Stack Usage for se_fail_get 0x10 bytes.
+Stack Usage for se_fail_clear 0x10 bytes.
+Stack Usage for se_audit_append 0x70 bytes.
+Stack Usage for se_audit_root_get 0x0 bytes.
+Stack Usage for se_spi_init 0x58 bytes.
+Stack Usage for se_spi_poll 0x8 bytes.
+Stack Usage for se_idle_sleep 0x8 bytes.
+Stack Usage for GenRandom 0x0 bytes.
+Stack Usage for Get_RandomSeed 0x18 bytes.
+Stack Usage for GainRandom 0x20 bytes.
+Stack Usage for RngChiSquareCheck 0x20 bytes.
+Stack Usage for GetRandom 0xa0 bytes.
+Stack Usage for SHA1_Init 0x8 bytes.
+Stack Usage for SHA1_Update 0x20 bytes.
+Stack Usage for SHA1_Final 0x60 bytes.
+Stack Usage for SM3_Init 0x0 bytes.
+Stack Usage for SM3_Update 0x20 bytes.
+Stack Usage for SM3_Final 0x60 bytes.
+Stack Usage for DES_Crypto_Drv 0x60 bytes.
+Stack Usage for desCrypto 0x10 bytes.
+Stack Usage for SM3_Sha1_do 0x30 bytes.
+Stack Usage for SM4_Crypto_Drv 0x58 bytes.
+Stack Usage for SM4Crypto 0x10 bytes.
+Stack Usage for Key_WordsMov 0x0 bytes.
+Stack Usage for Key_WordsFill 0x0 bytes.
+Stack Usage for Key_ConvertEndian 0x0 bytes.
+Stack Usage for __aeabi_memcpy 0x0 bytes.
+Stack Usage for __aeabi_memcpy4 0x0 bytes.
+Stack Usage for __aeabi_memcpy8 0x0 bytes.
+Stack Usage for __aeabi_memset 0x0 bytes.
+Stack Usage for __aeabi_memset4 0x0 bytes.
+Stack Usage for __aeabi_memset8 0x0 bytes.
+Stack Usage for __aeabi_memclr 0x0 bytes.
+Stack Usage for __aeabi_memclr4 0x0 bytes.
+Stack Usage for __aeabi_memclr8 0x0 bytes.
+Stack Usage for _memset$wrapper 0x8 bytes.
+Stack Usage for memcmp 0xc bytes.
+Stack Usage for __scatterload 0x0 bytes.
+Stack Usage for __scatterload_rt2 0x0 bytes.
+Stack Usage for __scatterload_copy unknown bytes.
+Stack Usage for __scatterload_null unknown bytes.
+Stack Usage for __scatterload_zeroinit unknown bytes.
+Stack Usage for Uart_SetBaudrate 0x10 bytes.
+Stack Usage for Save_Fifo_Threshold 0x0 bytes.
+Stack Usage for LSR_process 0x0 bytes.
+Stack Usage for UART_Trans_Process 0x10 bytes.
+Stack Usage for NVIC_EnableIRQ 0x0 bytes.
+Stack Usage for NVIC_DisableIRQ 0x0 bytes.
+Stack Usage for dev1_clk_enable 0x0 bytes.
+Stack Usage for dev1_clk_disable 0x0 bytes.
+Stack Usage for SPI_Get_Error 0x0 bytes.
+Stack Usage for TX_RX_Process 0x20 bytes.
+Stack Usage for NVIC_EnableIRQ 0x0 bytes.
+Stack Usage for NVIC_DisableIRQ 0x0 bytes.
+Stack Usage for dev1_clk_enable 0x0 bytes.
+Stack Usage for dev1_clk_disable 0x0 bytes.
+Stack Usage for DMA_Check_Channel 0x8 bytes.
+Stack Usage for NVIC_EnableIRQ 0x0 bytes.
+Stack Usage for NVIC_DisableIRQ 0x0 bytes.
+Stack Usage for uart0_init 0x10 bytes.
+Stack Usage for uart0_puts 0x8 bytes.
+Stack Usage for uart0_putc 0x0 bytes.
+Stack Usage for print_ok 0x8 bytes.
+Stack Usage for print_fail 0x8 bytes.
+Stack Usage for print_u32 0x18 bytes.
+Stack Usage for print_hex 0x10 bytes.
+Stack Usage for print_help 0x8 bytes.
+Stack Usage for is_digit8 0x0 bytes.
+Stack Usage for handle_cmd 0x40 bytes.
+Stack Usage for read_line 0x18 bytes.
+Stack Usage for crc32_calc 0xc bytes.
+Stack Usage for sm3_256 0x80 bytes.
+Stack Usage for same_bytes 0x10 bytes.
+Stack Usage for fail_slot 0x0 bytes.
+Stack Usage for store_commit 0x10 bytes.
+Stack Usage for page_is_blank 0x0 bytes.
+Stack Usage for read_u32 0x0 bytes.
+Stack Usage for record_clear 0x0 bytes.
+Stack Usage for migrate_v1 0x10 bytes.
+Stack Usage for load_record 0x18 bytes.
+Stack Usage for create_root 0x8 bytes.
+Stack Usage for hash_password 0x30 bytes.
+Stack Usage for admin_slot 0x0 bytes.
+Stack Usage for password_matches 0x30 bytes.
+Stack Usage for crc_sum 0x8 bytes.
+Stack Usage for build_frame 0x18 bytes.
+Stack Usage for frame_ok 0x10 bytes.
+Stack Usage for spi_arm 0x0 bytes.
+Stack Usage for spi_preload 0x8 bytes.
+Stack Usage for handle_frame 0x58 bytes.
+Stack Usage for dev1_clk_enable 0x0 bytes.
+Stack Usage for dev1_clk_disable 0x0 bytes.
+Stack Usage for SHA1_Process 0x10 bytes.
+Stack Usage for SM3_Process 0x10 bytes.
+Stack Usage for dev0_clk_enable 0x0 bytes.
+Stack Usage for dev0_clk_enable 0x0 bytes.
+Stack Usage for dev0_clk_disable 0x0 bytes.
+Stack Usage for dev0_clk_enable 0x0 bytes.
+Stack Usage for dev0_clk_disable 0x0 bytes.
+Stack Usage for dev0_clk_enable 0x0 bytes.
+Stack Usage for dev0_clk_disable 0x0 bytes.
+
+Potential Stack Usage Inaccuracies.
+
+Mutually recursive functions.
+
+ * NMI_Handler => NMI_Handler
+ * DebugMon_Handler => DebugMon_Handler
+ * PendSV_Handler => PendSV_Handler
+ * ADC_Handler => ADC_Handler
+ * SM4_Crypto_Drv => GetRandom
+ * DES_Crypto_Drv => GetRandom
+
+Untraceable function pointers.
+
+ * ADC_Handler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * AES_IRQHandler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * BIGNUM_IRQHandler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * BusFault_Handler from main.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * DES_IRQHandler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * DMAC0_Handler from dma.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * DMAC1_Handler from dma.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * DMAC_Handler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * DebugMon_Handler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * FLASH_IRQHandler from flash.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * GPIO_IRQHandler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * HardFault_Handler from main.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * I2C_IRQHandler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * ISO7816_0_IRQHandler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * ISO7816_0_RESET_IRQHandler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * ISO7816_1_IRQHandler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * ISO7816_1_RESET_IRQHandler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * KEYBOARD_Handler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * LOGIC_SECURITY_IRQHandler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * MEXP_IRQHandler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * MODINV_IRQHandler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * MemManage_Handler from main.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * NMI_Handler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * PCI_IRQHandler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * PLL_LOCK_Handler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * PWM0_Handler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * PWM1_Handler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * PWM2_Handler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * PWM3_Handler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * PWM_Handler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * PendSV_Handler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * RNG_Handler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * RTC_Handler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * Reset_Handler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * SECURITY_IRQHandler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * SHA256_IRQHandler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * SM1_IRQHandler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * SM2_ECC_IRQHandler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * SM2_KP_IRQHandler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * SM3_IRQHandler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * SM4_IRQHandler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * SPI0_IRQHandler from spi.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * SPI1_IRQHandler from spi.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * SQI_Handler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * SVC_Handler from main.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * SysTick_Handler from main.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * SystemInit from main.o(.text) referenced from startup_cmsdk_cm3.o(.text)
+ * TIMER0_IRQHandler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * TIMER1_IRQHandler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * TIMER2_IRQHandler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * UART0_IRQHandler from uart.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * UART1_IRQHandler from uart.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * USB_IRQHandler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * UsageFault_Handler from main.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * WDT0_IRQHandler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * WDT1_IRQHandler from startup_cmsdk_cm3.o(.text) referenced from startup_cmsdk_cm3.o(RESET)
+ * __main from entry.o(.ARM.Collect$$$$00000000) referenced from startup_cmsdk_cm3.o(.text)
+ * main from main.o(.text) referenced from entry9a.o(.ARM.Collect$$$$0000000B)
+
+==============================================================================
+
+Image Symbol Table
+
+    Local Symbols
+
+    Symbol Name                              Value     Ov Type        Size  Object(Section)
+
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry9a.o ABSOLUTE
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry10a.o ABSOLUTE
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry10b.o ABSOLUTE
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry2.o ABSOLUTE
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry11a.o ABSOLUTE
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry11b.o ABSOLUTE
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry.o ABSOLUTE
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry5.o ABSOLUTE
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry7a.o ABSOLUTE
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry7b.o ABSOLUTE
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry8a.o ABSOLUTE
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry8b.o ABSOLUTE
+    ../clib/microlib/init/entry.s            0x00000000   Number         0  entry9b.o ABSOLUTE
+    ../clib/microlib/string/memcmp.c         0x00000000   Number         0  memcmp.o ABSOLUTE
+    ../clib/microlib/string/memcpy.c         0x00000000   Number         0  memcpya.o ABSOLUTE
+    ../clib/microlib/string/memcpy.c         0x00000000   Number         0  memcpyb.o ABSOLUTE
+    ../clib/microlib/string/memset.c         0x00000000   Number         0  memseta.o ABSOLUTE
+    ..\..\..\..\Libraries\Driver\source\des_drv.c 0x00000000   Number         0  des_drv.o ABSOLUTE
+    ..\..\..\..\Libraries\Driver\source\key_mov_drv.s 0x00000000   Number         0  key_mov_drv.o ABSOLUTE
+    ..\..\..\..\Libraries\Driver\source\random.c 0x00000000   Number         0  random.o ABSOLUTE
+    ..\..\..\..\Libraries\Driver\source\sm3_drv.c 0x00000000   Number         0  sm3_drv.o ABSOLUTE
+    ..\..\..\..\Libraries\Driver\source\sm4_drv.c 0x00000000   Number         0  sm4_drv.o ABSOLUTE
+    ..\..\..\..\Libraries\Lib\algorithm_lib\source\sha1_sm3.c 0x00000000   Number         0  sha1_sm3.o ABSOLUTE
+    ..\..\..\加密芯片\DMT-FAC-CG4Q2-F产品SDK - 20250825ToMGZX-Tech\2.嵌入式软件\CG4QV2_DemoCOS\Libraries\CMSIS\Decive\source\startup_CMSDK_CM3.s 0x00000000   Number         0  startup_cmsdk_cm3.o ABSOLUTE
+    ..\..\..\加密芯片\DMT-FAC-CG4Q2-F产品SDK - 20250825ToMGZX-Tech\2.嵌入式软件\CG4QV2_DemoCOS\Libraries\Driver\source\cpr.c 0x00000000   Number         0  cpr.o ABSOLUTE
+    ..\..\..\加密芯片\DMT-FAC-CG4Q2-F产品SDK - 20250825ToMGZX-Tech\2.嵌入式软件\CG4QV2_DemoCOS\Libraries\Driver\source\dma.c 0x00000000   Number         0  dma.o ABSOLUTE
+    ..\..\..\加密芯片\DMT-FAC-CG4Q2-F产品SDK - 20250825ToMGZX-Tech\2.嵌入式软件\CG4QV2_DemoCOS\Libraries\Driver\source\flash.c 0x00000000   Number         0  flash.o ABSOLUTE
+    ..\..\..\加密芯片\DMT-FAC-CG4Q2-F产品SDK - 20250825ToMGZX-Tech\2.嵌入式软件\CG4QV2_DemoCOS\Libraries\Driver\source\icache.c 0x00000000   Number         0  icache.o ABSOLUTE
+    ..\..\..\加密芯片\DMT-FAC-CG4Q2-F产品SDK - 20250825ToMGZX-Tech\2.嵌入式软件\CG4QV2_DemoCOS\Libraries\Driver\source\spi.c 0x00000000   Number         0  spi.o ABSOLUTE
+    ..\..\..\加密芯片\DMT-FAC-CG4Q2-F产品SDK - 20250825ToMGZX-Tech\2.嵌入式软件\CG4QV2_DemoCOS\Libraries\Driver\source\uart.c 0x00000000   Number         0  uart.o ABSOLUTE
+    ..\..\..\加密芯片\DMT-FAC-CG4Q2-F产品SDK - 20250825ToMGZX-Tech\2.嵌入式软件\CG4QV2_DemoCOS\Libraries\Public\source\common_tool.c 0x00000000   Number         0  common_tool.o ABSOLUTE
+    ..\Code\source\main.c                    0x00000000   Number         0  main.o ABSOLUTE
+    ..\Code\source\se_spi.c                  0x00000000   Number         0  se_spi.o ABSOLUTE
+    ..\Code\source\se_store.c                0x00000000   Number         0  se_store.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\Driver\\source\\des_drv.c 0x00000000   Number         0  des_drv.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\Driver\\source\\random.c 0x00000000   Number         0  random.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\Driver\\source\\sm3_drv.c 0x00000000   Number         0  sm3_drv.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\Driver\\source\\sm4_drv.c 0x00000000   Number         0  sm4_drv.o ABSOLUTE
+    ..\\..\\..\\..\\Libraries\\Lib\\algorithm_lib\\source\\sha1_sm3.c 0x00000000   Number         0  sha1_sm3.o ABSOLUTE
+    ..\\..\\..\\\274\323\303\334\320\276\306\254\\DMT-FAC-CG4Q2-F\262\372\306\267SDK - 20250825ToMGZX-Tech\\2.\307\266\310\353\312\275\310\355\274\376\\CG4QV2_DemoCOS\\Libraries\\Driver\\source\\cpr.c 0x00000000   Number         0  cpr.o ABSOLUTE
+    ..\\..\\..\\\274\323\303\334\320\276\306\254\\DMT-FAC-CG4Q2-F\262\372\306\267SDK - 20250825ToMGZX-Tech\\2.\307\266\310\353\312\275\310\355\274\376\\CG4QV2_DemoCOS\\Libraries\\Driver\\source\\dma.c 0x00000000   Number         0  dma.o ABSOLUTE
+    ..\\..\\..\\\274\323\303\334\320\276\306\254\\DMT-FAC-CG4Q2-F\262\372\306\267SDK - 20250825ToMGZX-Tech\\2.\307\266\310\353\312\275\310\355\274\376\\CG4QV2_DemoCOS\\Libraries\\Driver\\source\\flash.c 0x00000000   Number         0  flash.o ABSOLUTE
+    ..\\..\\..\\\274\323\303\334\320\276\306\254\\DMT-FAC-CG4Q2-F\262\372\306\267SDK - 20250825ToMGZX-Tech\\2.\307\266\310\353\312\275\310\355\274\376\\CG4QV2_DemoCOS\\Libraries\\Driver\\source\\spi.c 0x00000000   Number         0  spi.o ABSOLUTE
+    ..\\..\\..\\\274\323\303\334\320\276\306\254\\DMT-FAC-CG4Q2-F\262\372\306\267SDK - 20250825ToMGZX-Tech\\2.\307\266\310\353\312\275\310\355\274\376\\CG4QV2_DemoCOS\\Libraries\\Driver\\source\\uart.c 0x00000000   Number         0  uart.o ABSOLUTE
+    ..\\..\\..\\\274\323\303\334\320\276\306\254\\DMT-FAC-CG4Q2-F\262\372\306\267SDK - 20250825ToMGZX-Tech\\2.\307\266\310\353\312\275\310\355\274\376\\CG4QV2_DemoCOS\\Libraries\\Public\\source\\common_tool.c 0x00000000   Number         0  common_tool.o ABSOLUTE
+    ..\\Code\\source\\main.c                 0x00000000   Number         0  main.o ABSOLUTE
+    ..\\Code\\source\\se_spi.c               0x00000000   Number         0  se_spi.o ABSOLUTE
+    ..\\Code\\source\\se_store.c             0x00000000   Number         0  se_store.o ABSOLUTE
+    dc.s                                     0x00000000   Number         0  dc.o ABSOLUTE
+    handlers.s                               0x00000000   Number         0  handlers.o ABSOLUTE
+    init.s                                   0x00000000   Number         0  init.o ABSOLUTE
+    RESET                                    0x00800000   Section      260  startup_cmsdk_cm3.o(RESET)
+    .ARM.Collect$$$$00000000                 0x00800104   Section        0  entry.o(.ARM.Collect$$$$00000000)
+    .ARM.Collect$$$$00000001                 0x00800104   Section        4  entry2.o(.ARM.Collect$$$$00000001)
+    .ARM.Collect$$$$00000004                 0x00800108   Section        4  entry5.o(.ARM.Collect$$$$00000004)
+    .ARM.Collect$$$$00000008                 0x0080010c   Section        0  entry7b.o(.ARM.Collect$$$$00000008)
+    .ARM.Collect$$$$0000000A                 0x0080010c   Section        0  entry8b.o(.ARM.Collect$$$$0000000A)
+    .ARM.Collect$$$$0000000B                 0x0080010c   Section        8  entry9a.o(.ARM.Collect$$$$0000000B)
+    .ARM.Collect$$$$0000000D                 0x00800114   Section        0  entry10a.o(.ARM.Collect$$$$0000000D)
+    .ARM.Collect$$$$0000000F                 0x00800114   Section        0  entry11a.o(.ARM.Collect$$$$0000000F)
+    .ARM.Collect$$$$00002712                 0x00800114   Section        4  entry2.o(.ARM.Collect$$$$00002712)
+    __lit__00000000                          0x00800114   Data           4  entry2.o(.ARM.Collect$$$$00002712)
+    .text                                    0x00800118   Section       36  startup_cmsdk_cm3.o(.text)
+    .text                                    0x0080013c   Section        0  icache.o(.text)
+    .text                                    0x008001a8   Section        0  cpr.o(.text)
+    .text                                    0x00800330   Section        0  flash.o(.text)
+    .text                                    0x00800c10   Section        0  uart.o(.text)
+    Uart_SetBaudrate                         0x00800c11   Thumb Code    28  uart.o(.text)
+    Save_Fifo_Threshold                      0x00800c2d   Thumb Code    38  uart.o(.text)
+    LSR_process                              0x00800fe1   Thumb Code    88  uart.o(.text)
+    UART_Trans_Process                       0x00801039   Thumb Code   374  uart.o(.text)
+    NVIC_EnableIRQ                           0x008011c9   Thumb Code    22  uart.o(.text)
+    NVIC_DisableIRQ                          0x008011df   Thumb Code    18  uart.o(.text)
+    dev1_clk_enable                          0x008011f1   Thumb Code    16  uart.o(.text)
+    dev1_clk_disable                         0x00801201   Thumb Code    16  uart.o(.text)
+    .text                                    0x00801224   Section        0  spi.o(.text)
+    SPI_Get_Error                            0x008014dd   Thumb Code    70  spi.o(.text)
+    TX_RX_Process                            0x008020e5   Thumb Code  1082  spi.o(.text)
+    NVIC_EnableIRQ                           0x008025eb   Thumb Code    22  spi.o(.text)
+    NVIC_DisableIRQ                          0x00802601   Thumb Code    18  spi.o(.text)
+    dev1_clk_enable                          0x00802613   Thumb Code    16  spi.o(.text)
+    dev1_clk_disable                         0x00802623   Thumb Code    16  spi.o(.text)
+    .text                                    0x00802648   Section        0  dma.o(.text)
+    DMA_Check_Channel                        0x00802649   Thumb Code   180  dma.o(.text)
+    NVIC_EnableIRQ                           0x00802eb9   Thumb Code    22  dma.o(.text)
+    NVIC_DisableIRQ                          0x00802ecf   Thumb Code    18  dma.o(.text)
+    .text                                    0x00802ef4   Section        0  common_tool.o(.text)
+    .text                                    0x00802f1c   Section        0  main.o(.text)
+    uart0_init                               0x00802f1d   Thumb Code    22  main.o(.text)
+    uart0_puts                               0x00802f33   Thumb Code    24  main.o(.text)
+    uart0_putc                               0x00802f4b   Thumb Code    20  main.o(.text)
+    print_ok                                 0x00802f5f   Thumb Code    10  main.o(.text)
+    print_fail                               0x00802f69   Thumb Code    10  main.o(.text)
+    print_u32                                0x00802f73   Thumb Code    68  main.o(.text)
+    print_hex                                0x00802fb7   Thumb Code    48  main.o(.text)
+    print_help                               0x00802fe7   Thumb Code    64  main.o(.text)
+    is_digit8                                0x00803027   Thumb Code    42  main.o(.text)
+    handle_cmd                               0x00803051   Thumb Code   504  main.o(.text)
+    read_line                                0x00803249   Thumb Code    90  main.o(.text)
+    .text                                    0x00803614   Section        0  se_store.o(.text)
+    crc32_calc                               0x00803615   Thumb Code    58  se_store.o(.text)
+    sm3_256                                  0x0080364f   Thumb Code    40  se_store.o(.text)
+    same_bytes                               0x00803677   Thumb Code    38  se_store.o(.text)
+    fail_slot                                0x0080369d   Thumb Code    32  se_store.o(.text)
+    store_commit                             0x008036bd   Thumb Code   106  se_store.o(.text)
+    page_is_blank                            0x00803727   Thumb Code    32  se_store.o(.text)
+    read_u32                                 0x00803747   Thumb Code    24  se_store.o(.text)
+    record_clear                             0x0080375f   Thumb Code    34  se_store.o(.text)
+    migrate_v1                               0x00803781   Thumb Code   162  se_store.o(.text)
+    load_record                              0x00803823   Thumb Code   138  se_store.o(.text)
+    create_root                              0x008038ad   Thumb Code    38  se_store.o(.text)
+    hash_password                            0x0080392d   Thumb Code    72  se_store.o(.text)
+    admin_slot                               0x00803975   Thumb Code    30  se_store.o(.text)
+    password_matches                         0x00803993   Thumb Code    54  se_store.o(.text)
+    .text                                    0x00803c74   Section        0  se_spi.o(.text)
+    crc_sum                                  0x00803c75   Thumb Code    28  se_spi.o(.text)
+    build_frame                              0x00803c91   Thumb Code    92  se_spi.o(.text)
+    frame_ok                                 0x00803ced   Thumb Code    84  se_spi.o(.text)
+    spi_arm                                  0x00803d41   Thumb Code    64  se_spi.o(.text)
+    spi_preload                              0x00803d81   Thumb Code    52  se_spi.o(.text)
+    handle_frame                             0x00803db5   Thumb Code   418  se_spi.o(.text)
+    dev1_clk_enable                          0x00804095   Thumb Code    16  se_spi.o(.text)
+    dev1_clk_disable                         0x008040a5   Thumb Code    16  se_spi.o(.text)
+    .text                                    0x008040dc   Section        0  random.o(.text)
+    .text                                    0x0080441c   Section        0  sha1_sm3.o(.text)
+    SHA1_Process                             0x0080441d   Thumb Code   102  sha1_sm3.o(.text)
+    SM3_Process                              0x008045cb   Thumb Code   124  sha1_sm3.o(.text)
+    dev0_clk_enable                          0x008047a9   Thumb Code    14  sha1_sm3.o(.text)
+    .text                                    0x008047c0   Section        0  des_drv.o(.text)
+    dev0_clk_enable                          0x0080492f   Thumb Code    14  des_drv.o(.text)
+    dev0_clk_disable                         0x0080493d   Thumb Code    14  des_drv.o(.text)
+    .text                                    0x00804960   Section        0  sm3_drv.o(.text)
+    dev0_clk_enable                          0x008049f7   Thumb Code    14  sm3_drv.o(.text)
+    dev0_clk_disable                         0x00804a05   Thumb Code    14  sm3_drv.o(.text)
+    .text                                    0x00804a24   Section        0  sm4_drv.o(.text)
+    dev0_clk_enable                          0x00804c0f   Thumb Code    14  sm4_drv.o(.text)
+    dev0_clk_disable                         0x00804c1d   Thumb Code    14  sm4_drv.o(.text)
+    .text                                    0x00804c40   Section      124  key_mov_drv.o(.text)
+    .text                                    0x00804cbc   Section        0  memcpya.o(.text)
+    .text                                    0x00804ce0   Section        0  memseta.o(.text)
+    .text                                    0x00804d04   Section        0  memcmp.o(.text)
+    .text                                    0x00804d20   Section       36  init.o(.text)
+    i.__scatterload_copy                     0x00804d44   Section       14  handlers.o(i.__scatterload_copy)
+    i.__scatterload_null                     0x00804d52   Section        2  handlers.o(i.__scatterload_null)
+    i.__scatterload_zeroinit                 0x00804d54   Section       14  handlers.o(i.__scatterload_zeroinit)
+    .constdata                               0x00804d62   Section       17  main.o(.constdata)
+    hex                                      0x00804d62   Data          17  main.o(.constdata)
+    .data                                    0x20000000   Section        4  flash.o(.data)
+    .data                                    0x20000004   Section        6  spi.o(.data)
+    spi_state                                0x20000004   Data           6  spi.o(.data)
+    .data                                    0x2000000c   Section       20  dma.o(.data)
+    dma_status                               0x20000014   Data           2  dma.o(.data)
+    dma_reload_count                         0x20000018   Data           8  dma.o(.data)
+    .data                                    0x20000020   Section        8  main.o(.data)
+    idle_ms                                  0x20000024   Data           4  main.o(.data)
+    .data                                    0x20000028   Section        1  se_store.o(.data)
+    g_ready                                  0x20000028   Data           1  se_store.o(.data)
+    .data                                    0x2000002a   Section        2  se_spi.o(.data)
+    n                                        0x2000002a   Data           2  se_spi.o(.data)
+    .bss                                     0x2000002c   Section       56  uart.o(.bss)
+    uart_status                              0x2000002c   Data          56  uart.o(.bss)
+    .bss                                     0x20000064   Section       32  spi.o(.bss)
+    spi_packet                               0x20000064   Data          32  spi.o(.bss)
+    .bss                                     0x20000084   Section     1612  se_store.o(.bss)
+    g_rec                                    0x20000084   Data         586  se_store.o(.bss)
+    page                                     0x200002d0   Data        1024  se_store.o(.bss)
+    .bss                                     0x200006d0   Section      128  se_spi.o(.bss)
+    req                                      0x200006d0   Data          64  se_spi.o(.bss)
+    resp                                     0x20000710   Data          64  se_spi.o(.bss)
+    STACK                                    0x20000750   Section    16384  startup_cmsdk_cm3.o(STACK)
+
+    Global Symbols
+
+    Symbol Name                              Value     Ov Type        Size  Object(Section)
+
+    BuildAttributes$$THM_ISAv4$P$D$K$B$S$PE$A:L22UL41UL21$X:L11$S22US41US21$IEEE1$IW$USESV6$~STKCKD$USESV7$~SHL$OSPACE$EBA8$MICROLIB$REQ8$PRES8$EABIv2 0x00000000   Number         0  anon$$obj.o ABSOLUTE
+    __ARM_use_no_argv                        0x00000000   Number         0  main.o ABSOLUTE
+    __cpp_initialize__aeabi_                  - Undefined Weak Reference
+    __cxa_finalize                            - Undefined Weak Reference
+    __decompress                              - Undefined Weak Reference
+    _clock_init                               - Undefined Weak Reference
+    _microlib_exit                            - Undefined Weak Reference
+    __Vectors_Size                           0x00000104   Number         0  startup_cmsdk_cm3.o ABSOLUTE
+    __Vectors                                0x00800000   Data           4  startup_cmsdk_cm3.o(RESET)
+    __Vectors_End                            0x00800104   Data           0  startup_cmsdk_cm3.o(RESET)
+    __main                                   0x00800105   Thumb Code     0  entry.o(.ARM.Collect$$$$00000000)
+    _main_stk                                0x00800105   Thumb Code     0  entry2.o(.ARM.Collect$$$$00000001)
+    _main_scatterload                        0x00800109   Thumb Code     0  entry5.o(.ARM.Collect$$$$00000004)
+    __main_after_scatterload                 0x0080010d   Thumb Code     0  entry5.o(.ARM.Collect$$$$00000004)
+    _main_clock                              0x0080010d   Thumb Code     0  entry7b.o(.ARM.Collect$$$$00000008)
+    _main_cpp_init                           0x0080010d   Thumb Code     0  entry8b.o(.ARM.Collect$$$$0000000A)
+    _main_init                               0x0080010d   Thumb Code     0  entry9a.o(.ARM.Collect$$$$0000000B)
+    __rt_final_cpp                           0x00800115   Thumb Code     0  entry10a.o(.ARM.Collect$$$$0000000D)
+    __rt_final_exit                          0x00800115   Thumb Code     0  entry11a.o(.ARM.Collect$$$$0000000F)
+    Reset_Handler                            0x00800119   Thumb Code     8  startup_cmsdk_cm3.o(.text)
+    NMI_Handler                              0x00800121   Thumb Code     2  startup_cmsdk_cm3.o(.text)
+    DebugMon_Handler                         0x0080012d   Thumb Code     2  startup_cmsdk_cm3.o(.text)
+    PendSV_Handler                           0x0080012f   Thumb Code     2  startup_cmsdk_cm3.o(.text)
+    ADC_Handler                              0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    AES_IRQHandler                           0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    BIGNUM_IRQHandler                        0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    DES_IRQHandler                           0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    DMAC2_Handler                            0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    DMAC3_Handler                            0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    DMAC_Handler                             0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    GPIO_IRQHandler                          0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    I2C_IRQHandler                           0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    ISO7816_0_IRQHandler                     0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    ISO7816_0_RESET_IRQHandler               0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    ISO7816_1_IRQHandler                     0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    ISO7816_1_RESET_IRQHandler               0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    KEYBOARD_Handler                         0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    LOGIC_SECURITY_IRQHandler                0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    MEXP_IRQHandler                          0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    MODINV_IRQHandler                        0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    PCI_IRQHandler                           0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    PLL_LOCK_Handler                         0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    PWM0_Handler                             0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    PWM1_Handler                             0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    PWM2_Handler                             0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    PWM3_Handler                             0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    PWM_Handler                              0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    RNG_Handler                              0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    RTC_Handler                              0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    SECURITY_IRQHandler                      0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    SHA256_IRQHandler                        0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    SM1_IRQHandler                           0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    SM2_ECC_IRQHandler                       0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    SM2_KP_IRQHandler                        0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    SM3_IRQHandler                           0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    SM4_IRQHandler                           0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    SQI_Handler                              0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    TIMER0_IRQHandler                        0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    TIMER1_IRQHandler                        0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    TIMER2_IRQHandler                        0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    USB_IRQHandler                           0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    WDT0_IRQHandler                          0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    WDT1_IRQHandler                          0x00800133   Thumb Code     0  startup_cmsdk_cm3.o(.text)
+    init_cache_enable                        0x0080013d   Thumb Code    28  icache.o(.text)
+    config_cache_enable                      0x00800159   Thumb Code    68  icache.o(.text)
+    cache_disable                            0x0080019d   Thumb Code     8  icache.o(.text)
+    Get_PLL_Clk_Record                       0x008001a9   Thumb Code    36  cpr.o(.text)
+    Sysclk_Config                            0x008001cd   Thumb Code   202  cpr.o(.text)
+    Cryclk_Switch                            0x00800297   Thumb Code    46  cpr.o(.text)
+    Enter_Power_Control                      0x008002c5   Thumb Code    96  cpr.o(.text)
+    flash_init                               0x00800331   Thumb Code   112  flash.o(.text)
+    flash_chip_erase                         0x008003a1   Thumb Code    78  flash.o(.text)
+    flash_page_erase                         0x008003ef   Thumb Code   198  flash.o(.text)
+    flash_normal_write_base                  0x008004b5   Thumb Code   210  flash.o(.text)
+    flash_normal_write                       0x00800587   Thumb Code   110  flash.o(.text)
+    flash_onerow_write_base                  0x008005f5   Thumb Code   270  flash.o(.text)
+    FLASH_IRQHandler                         0x00800703   Thumb Code    94  flash.o(.text)
+    flash_page_write_main                    0x00800761   Thumb Code   316  flash.o(.text)
+    flash_page_write_main_noVerify           0x0080089d   Thumb Code   184  flash.o(.text)
+    flash_page_write_main_oneVerify          0x00800955   Thumb Code   208  flash.o(.text)
+    flash_page_write_nvr                     0x00800a25   Thumb Code   212  flash.o(.text)
+    flash_write_nvr_random                   0x00800af9   Thumb Code   220  flash.o(.text)
+    flash_read_chipid                        0x00800bd5   Thumb Code    20  flash.o(.text)
+    set_to_bootloader                        0x00800be9   Thumb Code    28  flash.o(.text)
+    Uart_Init                                0x00800c53   Thumb Code   474  uart.o(.text)
+    Uart_Send                                0x00800e2d   Thumb Code    64  uart.o(.text)
+    Uart_Receive                             0x00800e6d   Thumb Code    44  uart.o(.text)
+    Uart_getchar                             0x00800e99   Thumb Code    22  uart.o(.text)
+    Uart_putchar                             0x00800eaf   Thumb Code    50  uart.o(.text)
+    Uart_Send_INT                            0x00800ee1   Thumb Code    48  uart.o(.text)
+    Uart_Receive_INT                         0x00800f11   Thumb Code    46  uart.o(.text)
+    UART_Send_End                            0x00800f3f   Thumb Code    46  uart.o(.text)
+    UART_Recv_End                            0x00800f6d   Thumb Code    78  uart.o(.text)
+    Uart_Close                               0x00800fbb   Thumb Code    38  uart.o(.text)
+    UART0_IRQHandler                         0x008011af   Thumb Code    12  uart.o(.text)
+    UART1_IRQHandler                         0x008011bb   Thumb Code    14  uart.o(.text)
+    SPI_FIFO_Reset                           0x00801225   Thumb Code    48  spi.o(.text)
+    SPI_Init                                 0x00801255   Thumb Code   630  spi.o(.text)
+    SPI_ReadWriteByte                        0x008014cb   Thumb Code    18  spi.o(.text)
+    SPI_POLL_Transmit                        0x00801523   Thumb Code  1684  spi.o(.text)
+    SPI_INT_Transmit                         0x00801bb7   Thumb Code   360  spi.o(.text)
+    SPI_CheckState                           0x00801d1f   Thumb Code   832  spi.o(.text)
+    SPI_Close                                0x0080205f   Thumb Code   134  spi.o(.text)
+    SPI0_IRQHandler                          0x0080251f   Thumb Code   124  spi.o(.text)
+    SPI1_IRQHandler                          0x0080259b   Thumb Code    80  spi.o(.text)
+    DMAC0_Handler                            0x008026fd   Thumb Code    12  dma.o(.text)
+    DMAC1_Handler                            0x00802709   Thumb Code    12  dma.o(.text)
+    DMA_List_Init                            0x00802715   Thumb Code     6  dma.o(.text)
+    DMA_List_Add                             0x0080271b   Thumb Code    22  dma.o(.text)
+    DMA_List_Del                             0x00802731   Thumb Code    38  dma.o(.text)
+    DMA_List_Intsert                         0x00802757   Thumb Code    32  dma.o(.text)
+    DMA_List_Get_Node                        0x00802777   Thumb Code    20  dma.o(.text)
+    DMA_List_Get_Length                      0x0080278b   Thumb Code    32  dma.o(.text)
+    DMA_Init                                 0x008027ab   Thumb Code   772  dma.o(.text)
+    DMA_DeInit                               0x00802aaf   Thumb Code    30  dma.o(.text)
+    DMA_Waiting_Compelete                    0x00802acd   Thumb Code   204  dma.o(.text)
+    DMA_Single_Move                          0x00802b99   Thumb Code   136  dma.o(.text)
+    DMA_Reload_Move                          0x00802c21   Thumb Code   130  dma.o(.text)
+    DMA_Reload_Move_test                     0x00802ca3   Thumb Code   120  dma.o(.text)
+    DMA_Link_Move                            0x00802d1b   Thumb Code   144  dma.o(.text)
+    DMA_Get_Status                           0x00802dab   Thumb Code    52  dma.o(.text)
+    DMA_Single_Move_Sqi                      0x00802ddf   Thumb Code   134  dma.o(.text)
+    DMA_Reload_Move_Sqi                      0x00802e65   Thumb Code    84  dma.o(.text)
+    delay                                    0x00802ef5   Thumb Code    12  common_tool.o(.text)
+    xor16                                    0x00802f01   Thumb Code    26  common_tool.o(.text)
+    main                                     0x008032a3   Thumb Code   718  main.o(.text)
+    SysTick_Handler                          0x00803571   Thumb Code    12  main.o(.text)
+    SystemInit                               0x0080357d   Thumb Code    48  main.o(.text)
+    SVC_Handler                              0x008035ad   Thumb Code     4  main.o(.text)
+    HardFault_Handler                        0x008035b1   Thumb Code     4  main.o(.text)
+    MemManage_Handler                        0x008035b5   Thumb Code     4  main.o(.text)
+    BusFault_Handler                         0x008035b9   Thumb Code     4  main.o(.text)
+    UsageFault_Handler                       0x008035bd   Thumb Code     4  main.o(.text)
+    se_init                                  0x008038d3   Thumb Code    68  se_store.o(.text)
+    se_root_ready                            0x00803917   Thumb Code    22  se_store.o(.text)
+    se_pwd_enroll                            0x008039c9   Thumb Code   176  se_store.o(.text)
+    se_pwd_clear                             0x00803a79   Thumb Code    72  se_store.o(.text)
+    se_pwd_verify                            0x00803ac1   Thumb Code   156  se_store.o(.text)
+    se_fail_add                              0x00803b5d   Thumb Code    40  se_store.o(.text)
+    se_fail_get                              0x00803b85   Thumb Code    40  se_store.o(.text)
+    se_fail_clear                            0x00803bad   Thumb Code    38  se_store.o(.text)
+    se_audit_append                          0x00803bd3   Thumb Code   102  se_store.o(.text)
+    se_audit_root_get                        0x00803c39   Thumb Code    48  se_store.o(.text)
+    se_spi_init                              0x00803f57   Thumb Code    90  se_spi.o(.text)
+    se_spi_poll                              0x00803fb1   Thumb Code   118  se_spi.o(.text)
+    se_idle_sleep                            0x00804027   Thumb Code   110  se_spi.o(.text)
+    GenRandom                                0x008040dd   Thumb Code    82  random.o(.text)
+    Get_RandomSeed                           0x0080412f   Thumb Code    62  random.o(.text)
+    GainRandom                               0x0080416d   Thumb Code    92  random.o(.text)
+    RngChiSquareCheck                        0x008041c9   Thumb Code    84  random.o(.text)
+    GetRandom                                0x0080421d   Thumb Code   508  random.o(.text)
+    SHA1_Init                                0x00804483   Thumb Code    38  sha1_sm3.o(.text)
+    SHA1_Update                              0x008044a9   Thumb Code   154  sha1_sm3.o(.text)
+    SHA1_Final                               0x00804543   Thumb Code   136  sha1_sm3.o(.text)
+    SM3_Init                                 0x00804647   Thumb Code    38  sha1_sm3.o(.text)
+    SM3_Update                               0x0080466d   Thumb Code   152  sha1_sm3.o(.text)
+    SM3_Final                                0x00804705   Thumb Code   164  sha1_sm3.o(.text)
+    DES_Crypto_Drv                           0x008047c1   Thumb Code   350  des_drv.o(.text)
+    desCrypto                                0x0080491f   Thumb Code    16  des_drv.o(.text)
+    SM3_Sha1_do                              0x00804961   Thumb Code   150  sm3_drv.o(.text)
+    SM4_Crypto_Drv                           0x00804a25   Thumb Code   474  sm4_drv.o(.text)
+    SM4Crypto                                0x00804bff   Thumb Code    16  sm4_drv.o(.text)
+    Key_WordsMov                             0x00804c41   Thumb Code    38  key_mov_drv.o(.text)
+    Key_WordsFill                            0x00804c67   Thumb Code    36  key_mov_drv.o(.text)
+    Key_ConvertEndian                        0x00804c8b   Thumb Code    46  key_mov_drv.o(.text)
+    __aeabi_memcpy                           0x00804cbd   Thumb Code    36  memcpya.o(.text)
+    __aeabi_memcpy4                          0x00804cbd   Thumb Code     0  memcpya.o(.text)
+    __aeabi_memcpy8                          0x00804cbd   Thumb Code     0  memcpya.o(.text)
+    __aeabi_memset                           0x00804ce1   Thumb Code    14  memseta.o(.text)
+    __aeabi_memset4                          0x00804ce1   Thumb Code     0  memseta.o(.text)
+    __aeabi_memset8                          0x00804ce1   Thumb Code     0  memseta.o(.text)
+    __aeabi_memclr                           0x00804cef   Thumb Code     4  memseta.o(.text)
+    __aeabi_memclr4                          0x00804cef   Thumb Code     0  memseta.o(.text)
+    __aeabi_memclr8                          0x00804cef   Thumb Code     0  memseta.o(.text)
+    _memset$wrapper                          0x00804cf3   Thumb Code    18  memseta.o(.text)
+    memcmp                                   0x00804d05   Thumb Code    26  memcmp.o(.text)
+    __scatterload                            0x00804d21   Thumb Code    28  init.o(.text)
+    __scatterload_rt2                        0x00804d21   Thumb Code     0  init.o(.text)
+    __scatterload_copy                       0x00804d45   Thumb Code    14  handlers.o(i.__scatterload_copy)
+    __scatterload_null                       0x00804d53   Thumb Code     2  handlers.o(i.__scatterload_null)
+    __scatterload_zeroinit                   0x00804d55   Thumb Code    14  handlers.o(i.__scatterload_zeroinit)
+    Region$$Table$$Base                      0x00804d74   Number         0  anon$$obj.o(Region$$Table)
+    Region$$Table$$Limit                     0x00804d94   Number         0  anon$$obj.o(Region$$Table)
+    flash_int_status                         0x20000000   Data           4  flash.o(.data)
+    dma_list_head                            0x2000000c   Data           8  dma.o(.data)
+    g_ms                                     0x20000020   Data           4  main.o(.data)
+    __initial_sp                             0x20004750   Data           0  startup_cmsdk_cm3.o(STACK)
+
+
+
+==============================================================================
+
+Memory Map of the image
+
+  Image Entry point : 0x00800105
+
+  Load Region LR_ROM1 (Base: 0x00800000, Size: 0x00004dc0, Max: 0x0007fc00, ABSOLUTE)
+
+    Execution Region ER_ROM1 (Exec base: 0x00800000, Load base: 0x00800000, Size: 0x00004d94, Max: 0x0007fc00, ABSOLUTE)
+
+    Exec Addr    Load Addr    Size         Type   Attr      Idx    E Section Name        Object
+
+    0x00800000   0x00800000   0x00000104   Data   RO            3    RESET               startup_cmsdk_cm3.o
+    0x00800104   0x00800104   0x00000000   Code   RO          453  * .ARM.Collect$$$$00000000  mc_w.b(entry.o)
+    0x00800104   0x00800104   0x00000004   Code   RO          464    .ARM.Collect$$$$00000001  mc_w.b(entry2.o)
+    0x00800108   0x00800108   0x00000004   Code   RO          467    .ARM.Collect$$$$00000004  mc_w.b(entry5.o)
+    0x0080010c   0x0080010c   0x00000000   Code   RO          469    .ARM.Collect$$$$00000008  mc_w.b(entry7b.o)
+    0x0080010c   0x0080010c   0x00000000   Code   RO          471    .ARM.Collect$$$$0000000A  mc_w.b(entry8b.o)
+    0x0080010c   0x0080010c   0x00000008   Code   RO          472    .ARM.Collect$$$$0000000B  mc_w.b(entry9a.o)
+    0x00800114   0x00800114   0x00000000   Code   RO          474    .ARM.Collect$$$$0000000D  mc_w.b(entry10a.o)
+    0x00800114   0x00800114   0x00000000   Code   RO          476    .ARM.Collect$$$$0000000F  mc_w.b(entry11a.o)
+    0x00800114   0x00800114   0x00000004   Code   RO          465    .ARM.Collect$$$$00002712  mc_w.b(entry2.o)
+    0x00800118   0x00800118   0x00000024   Code   RO            4    .text               startup_cmsdk_cm3.o
+    0x0080013c   0x0080013c   0x0000006c   Code   RO           10    .text               icache.o
+    0x008001a8   0x008001a8   0x00000188   Code   RO           38    .text               cpr.o
+    0x00800330   0x00800330   0x000008e0   Code   RO           80    .text               flash.o
+    0x00800c10   0x00800c10   0x00000614   Code   RO          103    .text               uart.o
+    0x00801224   0x00801224   0x00001424   Code   RO          135    .text               spi.o
+    0x00802648   0x00802648   0x000008ac   Code   RO          164    .text               dma.o
+    0x00802ef4   0x00802ef4   0x00000026   Code   RO          190    .text               common_tool.o
+    0x00802f1a   0x00802f1a   0x00000002   PAD
+    0x00802f1c   0x00802f1c   0x000006f8   Code   RO          210    .text               main.o
+    0x00803614   0x00803614   0x00000660   Code   RO          244    .text               se_store.o
+    0x00803c74   0x00803c74   0x00000468   Code   RO          273    .text               se_spi.o
+    0x008040dc   0x008040dc   0x00000340   Code   RO          298    .text               CG4Q_V2_Algorithm.lib(random.o)
+    0x0080441c   0x0080441c   0x000003a4   Code   RO          359    .text               CG4Q_V2_Algorithm.lib(sha1_sm3.o)
+    0x008047c0   0x008047c0   0x000001a0   Code   RO          385    .text               CG4Q_V2_Algorithm.lib(des_drv.o)
+    0x00804960   0x00804960   0x000000c4   Code   RO          411    .text               CG4Q_V2_Algorithm.lib(sm3_drv.o)
+    0x00804a24   0x00804a24   0x0000021c   Code   RO          431    .text               CG4Q_V2_Algorithm.lib(sm4_drv.o)
+    0x00804c40   0x00804c40   0x0000007c   Code   RO          449    .text               CG4Q_V2_Algorithm.lib(key_mov_drv.o)
+    0x00804cbc   0x00804cbc   0x00000024   Code   RO          456    .text               mc_w.b(memcpya.o)
+    0x00804ce0   0x00804ce0   0x00000024   Code   RO          458    .text               mc_w.b(memseta.o)
+    0x00804d04   0x00804d04   0x0000001a   Code   RO          460    .text               mc_w.b(memcmp.o)
+    0x00804d1e   0x00804d1e   0x00000002   PAD
+    0x00804d20   0x00804d20   0x00000024   Code   RO          478    .text               mc_w.b(init.o)
+    0x00804d44   0x00804d44   0x0000000e   Code   RO          482    i.__scatterload_copy  mc_w.b(handlers.o)
+    0x00804d52   0x00804d52   0x00000002   Code   RO          483    i.__scatterload_null  mc_w.b(handlers.o)
+    0x00804d54   0x00804d54   0x0000000e   Code   RO          484    i.__scatterload_zeroinit  mc_w.b(handlers.o)
+    0x00804d62   0x00804d62   0x00000011   Data   RO          211    .constdata          main.o
+    0x00804d73   0x00804d73   0x00000001   PAD
+    0x00804d74   0x00804d74   0x00000020   Data   RO          480    Region$$Table       anon$$obj.o
+
+
+    Execution Region RW_RAM1 (Exec base: 0x20000000, Load base: 0x00804d94, Size: 0x00004750, Max: 0x0001fffc, ABSOLUTE)
+
+    Exec Addr    Load Addr    Size         Type   Attr      Idx    E Section Name        Object
+
+    0x20000000   0x00804d94   0x00000004   Data   RW           81    .data               flash.o
+    0x20000004   0x00804d98   0x00000006   Data   RW          137    .data               spi.o
+    0x2000000a   0x00804d9e   0x00000002   PAD
+    0x2000000c   0x00804da0   0x00000014   Data   RW          165    .data               dma.o
+    0x20000020   0x00804db4   0x00000008   Data   RW          212    .data               main.o
+    0x20000028   0x00804dbc   0x00000001   Data   RW          246    .data               se_store.o
+    0x20000029   0x00804dbd   0x00000001   PAD
+    0x2000002a   0x00804dbe   0x00000002   Data   RW          275    .data               se_spi.o
+    0x2000002c        -       0x00000038   Zero   RW          104    .bss                uart.o
+    0x20000064        -       0x00000020   Zero   RW          136    .bss                spi.o
+    0x20000084        -       0x0000064c   Zero   RW          245    .bss                se_store.o
+    0x200006d0        -       0x00000080   Zero   RW          274    .bss                se_spi.o
+    0x20000750        -       0x00004000   Zero   RW            1    STACK               startup_cmsdk_cm3.o
+
+
+==============================================================================
+
+Image component sizes
+
+
+      Code (inc. data)   RO Data    RW Data    ZI Data      Debug   Object Name
+
+        38          0          0          0          0        970   common_tool.o
+       392         12          0          0          0       4685   cpr.o
+      2220         68          0         20          0      11837   dma.o
+      2272         52          0          4          0       8455   flash.o
+       108          4          0          0          0      27767   icache.o
+      1784        510         17          8          0      29912   main.o
+      1128         40          0          2        128       7188   se_spi.o
+      1632         40          0          1       1612      10013   se_store.o
+      5156         74          0          6         32      15032   spi.o
+        36          8        260          0      16384       1016   startup_cmsdk_cm3.o
+      1556         44          0          0         56      36376   uart.o
+
+    ----------------------------------------------------------------------
+     16324        852        310         44      18212     153251   Object Totals
+         0          0         32          0          0          0   (incl. Generated)
+         2          0          1          3          0          0   (incl. Padding)
+
+    ----------------------------------------------------------------------
+
+      Code (inc. data)   RO Data    RW Data    ZI Data      Debug   Library Member Name
+
+       416         22          0          0          0       4711   des_drv.o
+       124          4          0          0          0        560   key_mov_drv.o
+       832          4          0          0          0       7802   random.o
+       932         10          0          0          0       6697   sha1_sm3.o
+       196         18          0          0          0       1522   sm3_drv.o
+       540         22          0          0          0       2263   sm4_drv.o
+         0          0          0          0          0          0   entry.o
+         0          0          0          0          0          0   entry10a.o
+         0          0          0          0          0          0   entry11a.o
+         8          4          0          0          0          0   entry2.o
+         4          0          0          0          0          0   entry5.o
+         0          0          0          0          0          0   entry7b.o
+         0          0          0          0          0          0   entry8b.o
+         8          4          0          0          0          0   entry9a.o
+        30          0          0          0          0          0   handlers.o
+        36          8          0          0          0         68   init.o
+        26          0          0          0          0         80   memcmp.o
+        36          0          0          0          0         68   memcpya.o
+        36          0          0          0          0        108   memseta.o
+
+    ----------------------------------------------------------------------
+      3226         96          0          0          0      23879   Library Totals
+         2          0          0          0          0          0   (incl. Padding)
+
+    ----------------------------------------------------------------------
+
+      Code (inc. data)   RO Data    RW Data    ZI Data      Debug   Library Name
+
+      3040         80          0          0          0      23555   CG4Q_V2_Algorithm.lib
+       184         16          0          0          0        324   mc_w.b
+
+    ----------------------------------------------------------------------
+      3226         96          0          0          0      23879   Library Totals
+
+    ----------------------------------------------------------------------
+
+==============================================================================
+
+
+      Code (inc. data)   RO Data    RW Data    ZI Data      Debug   
+
+     19550        948        310         44      18212     175982   Grand Totals
+     19550        948        310         44      18212     175982   ELF Image Totals
+     19550        948        310         44          0          0   ROM Totals
+
+==============================================================================
+
+    Total RO  Size (Code + RO Data)                19860 (  19.39kB)
+    Total RW  Size (RW Data + ZI Data)             18256 (  17.83kB)
+    Total ROM Size (Code + RO Data + RW Data)      19904 (  19.44kB)
+
+==============================================================================
+

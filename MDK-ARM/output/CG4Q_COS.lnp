@@ -1,0 +1,17 @@
+--cpu SC300
+".\output\startup_cmsdk_cm3.o"
+".\output\icache.o"
+".\output\cpr.o"
+".\output\flash.o"
+".\output\uart.o"
+".\output\spi.o"
+".\output\dma.o"
+".\output\common_tool.o"
+"..\..\..\加密芯片\DMT-FAC-CG4Q2-F产品SDK - 20250825ToMGZX-Tech\2.嵌入式软件\CG4QV2_DemoCOS\Libraries\Lib\algorithm_lib\lib_file\CG4Q_V2_Algorithm.lib"
+".\output\main.o"
+".\output\se_store.o"
+".\output\se_spi.o"
+--library_type=microlib --strict --scatter ".\CG4Q_V2.sct"
+--info=stack --callgraph --summary_stderr --info summarysizes --map --load_addr_map_info --xref --callgraph --symbols
+--info sizes --info totals --info unused --info veneers
+--list ".\CG4Q_COS.map" -o .\output\CG4Q_COS.axf
