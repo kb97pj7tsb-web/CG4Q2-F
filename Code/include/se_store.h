@@ -3,9 +3,11 @@
 
 #include "datatype.h"
 
-/* 已实现：RootKey、10 个管理员槽的 8 位常驻密码 SM3、三套试错计数、门锁原有记录的审计哈希根。
+/* 已实现：RootKey、设备 SM2 密钥（只导出公钥）、10 个管理员槽的 8 位常驻密码 SM3、
+ * 三套试错计数、门锁原有记录的审计哈希根。
+ * 平台 CA 根证书等对方把证书原文发来再写入。报文双向认证还没接。
+ * 片内已能用设备私钥做 SM2 签名和解密。私钥不出片。签名的用户标识是 1234567812345678。
  * 以后再加，等报文或模组能力：
- * 2 设备 SM2 证书和报文签名
  * 3 人脸特征模板进芯片并在芯片内比对（模组须先导出特征）
  * 5 临时密码加密包，芯片内解密、验签、派生
  * 7 防重放单调计数器
@@ -14,6 +16,8 @@
  */
 
 #define SE_PWD_LEN              8
+/* 开门时允许前后虚位，总长仍不超过门锁按键上限。录入仍必须刚好 8 位。 */
+#define SE_PWD_INPUT_MAX        20
 #define SE_ADMIN_SLOTS          10
 #define SE_ROOT_LEN             32
 #define SE_SALT_LEN             16
@@ -23,11 +27,23 @@
 #define SE_FAIL_PWD             1
 #define SE_FAIL_TEMP            2
 
-/* 上电加载安全区。已有有效记录则沿用。空白或认不出来时，擦掉这一页并重新生成 RootKey。 */
+/* 上电加载安全区。已有有效记录则沿用。空白或认不出来时擦掉这一页并重新生成 RootKey。 */
 SE_STATUS se_init(void);
+
+/* 本次上电是新生成的记录时返回 1。沿用 NVR 里已有记录时返回 0。 */
+u8 se_boot_is_new(void);
 
 /* 只返回 RootKey 是否已就绪，不导出密钥内容。 */
 SE_STATUS se_root_ready(void);
+
+/* 设备 SM2 公钥 64 字节（X||Y）。私钥不提供读接口。 */
+SE_STATUS se_sm2_pubkey(u8 out[64]);
+
+/* 用设备私钥对 msg 做 SM2 签名。sig 为 r(32) || s(32)。每次签名值不同，都能用公钥验过。 */
+SE_STATUS se_sm2_sign(const u8 *msg, u16 len, u8 sig[64]);
+
+/* 用设备私钥解开 SM2 密文。密文顺序 C1 || C3 || C2，长度 = 明文长度 + 96。 */
+SE_STATUS se_sm2_decrypt(const u8 *cipher, u16 cipher_len, u8 *out, u16 out_max, u16 *out_len);
 
 /* 登记某个管理员槽的 8 位密码。id 为 1~10。片内保存 SM3(盐||密码) 和盐。 */
 SE_STATUS se_pwd_enroll(u8 id, const u8 pwd[SE_PWD_LEN]);
@@ -38,7 +54,8 @@ SE_STATUS se_pwd_clear(u8 id);
 /* 在全部管理员槽里比较。匹配时 *slot 为 1~10，并清零密码计数。
  * 没有任何已登记密码时 *slot 为 0xFF，且不加计数。
  * 有登记但不匹配时 *slot 为 0，并加一。 */
-SE_STATUS se_pwd_verify(const u8 pwd[SE_PWD_LEN], u8 *slot);
+/* len 为实际按键个数。芯片在里面滑动取连续 8 位，整串只记一次失败。 */
+SE_STATUS se_pwd_verify(const u8 *pwd, u8 len, u8 *slot);
 
 SE_STATUS se_fail_add(u8 type);
 SE_STATUS se_fail_get(u8 type, u32 *count);

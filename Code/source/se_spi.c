@@ -15,8 +15,53 @@
 #define CG4Q_CMD_FAIL_CLR   0x35
 #define CG4Q_CMD_AUDIT_ADD  0x36
 #define CG4Q_CMD_AUDIT_GET  0x37
+#define CG4Q_CMD_SM2_PUB    0x38
+#define CG4Q_CMD_SM2_SIGN   0x39
+#define CG4Q_CMD_SM2_DEC    0x3A
 #define CG4Q_RESULT_OK      0x01
 #define CG4Q_RESULT_FAIL    0x00
+#define CG4Q_DEC_MAX        128
+
+/*
+ * 应答的 64 个时钟收完之后，MISO 还要让给门锁。
+ * 7258 和门锁共用这一根线。这根脚接着 SPI 就会被拉低，门锁的下一包被读成 00 00。
+ * 留 40ms 给签名这种不复位、紧接着的下一帧。之后只把 MISO 改成输入，SPI 继续收。
+ * 门锁的包不是芯片命令，线保持松开。真正的芯片命令到了，再把线接回去发应答。
+ * 全芯片休眠仍由 main 里的 2 秒空闲决定，这里不延长。
+ */
+extern volatile u32 g_ms;
+
+/* Pin 6，GPIO2，SPI0 MISO。 */
+#define MISO_BIT  (1u << 2)
+
+static u8 s_resp_armed;
+static u8 s_release_wait;
+static u32 s_release_ms;
+static u32 s_release_tick;
+static u32 s_release_spin;
+static u8 s_spi_quiet;
+
+static void miso_release(void)
+{
+    GPIO->DIR0 &= ~MISO_BIT;
+    GPIO->PULL_UP0 &= ~MISO_BIT;
+    GPIO->PULL_DOWN0 &= ~MISO_BIT;
+    GPIO->MODE_SELECT0 |= MISO_BIT;
+}
+
+static void miso_drive(void)
+{
+    GPIO->DS0 |= MISO_BIT;
+    GPIO->MODE_SELECT0 &= ~MISO_BIT;
+}
+
+static void spi_quiet_bus(void)
+{
+    miso_release();
+    s_spi_quiet = 1;
+    s_release_wait = 0;
+    s_resp_armed = 0;
+}
 
 static u8 crc_sum(const u8 *data, u16 len)
 {
@@ -94,12 +139,33 @@ static void spi_preload(const u8 *buf)
     }
 }
 
+/* 休眠没进成时重新打开 SPI，数据线仍然松开。 */
+static void spi_rearm(void)
+{
+    u8 zeros[CG4Q_FRAME_LEN];
+    u16 i;
+
+    for (i = 0; i < CG4Q_FRAME_LEN; i++) {
+        zeros[i] = 0;
+    }
+    s_resp_armed = 0;
+    s_release_wait = 0;
+    spi_arm();
+    spi_preload(zeros);
+    miso_release();
+    s_spi_quiet = 1;
+}
+
 static void handle_frame(const u8 *req, u8 *resp)
 {
+    static u8 sig[64];
+    static u8 sig_ok;
+    static u8 cipher[CG4Q_DEC_MAX];
+    static u16 cipher_len;
     u8 cmd = req[4];
     u8 len = req[3];
     const u8 *param = &req[5];
-    u8 out[48];
+    u8 out[40];
     u8 out_len = 1;
     u32 count = 0;
     u8 i;
@@ -111,9 +177,9 @@ static void handle_frame(const u8 *req, u8 *resp)
         out[0] = (se_pwd_clear(param[0]) == SE_TRUE) ? CG4Q_RESULT_OK : CG4Q_RESULT_FAIL;
     } else if (cmd == CG4Q_CMD_ENROLL && len == (1u + SE_PWD_LEN)) {
         out[0] = (se_pwd_enroll(param[0], &param[1]) == SE_TRUE) ? CG4Q_RESULT_OK : CG4Q_RESULT_FAIL;
-    } else if (cmd == CG4Q_CMD_VERIFY && len == SE_PWD_LEN) {
+    } else if (cmd == CG4Q_CMD_VERIFY && len >= SE_PWD_LEN && len <= SE_PWD_INPUT_MAX) {
         u8 slot = 0;
-        if (se_pwd_verify(param, &slot) == SE_TRUE) {
+        if (se_pwd_verify(param, len, &slot) == SE_TRUE) {
             out[0] = CG4Q_RESULT_OK;
             out[1] = slot;
             out_len = 2;
@@ -137,6 +203,56 @@ static void handle_frame(const u8 *req, u8 *resp)
         }
     } else if (cmd == CG4Q_CMD_AUDIT_ADD && len > 0 && len <= 32) {
         out[0] = (se_audit_append(param, len) == SE_TRUE) ? CG4Q_RESULT_OK : CG4Q_RESULT_FAIL;
+    } else if (cmd == CG4Q_CMD_SM2_PUB && len == 1 && (param[0] == 0 || param[0] == 1)) {
+        u8 pub[64];
+        if (se_sm2_pubkey(pub) == SE_TRUE) {
+            out[0] = CG4Q_RESULT_OK;
+            for (i = 0; i < 32; i++) {
+                out[1 + i] = pub[(param[0] * 32) + i];
+            }
+            out_len = 33;
+        }
+    } else if (cmd == CG4Q_CMD_SM2_SIGN && len >= 2 && param[0] == 0) {
+        sig_ok = 0;
+        if (se_sm2_sign(&param[1], (u16)(len - 1), sig) == SE_TRUE) {
+            sig_ok = 1;
+            out[0] = CG4Q_RESULT_OK;
+            for (i = 0; i < 32; i++) {
+                out[1 + i] = sig[i];
+            }
+            out_len = 33;
+        }
+    } else if (cmd == CG4Q_CMD_SM2_SIGN && len == 1 && param[0] == 1 && sig_ok != 0) {
+        out[0] = CG4Q_RESULT_OK;
+        for (i = 0; i < 32; i++) {
+            out[1 + i] = sig[32 + i];
+        }
+        out_len = 33;
+    } else if (cmd == CG4Q_CMD_SM2_DEC && len == 1 && param[0] == 0) {
+        cipher_len = 0;
+        out[0] = CG4Q_RESULT_OK;
+    } else if (cmd == CG4Q_CMD_SM2_DEC && len >= 2 && param[0] == 1) {
+        if ((u16)cipher_len + (u16)(len - 1) <= CG4Q_DEC_MAX) {
+            for (i = 0; i < (u8)(len - 1); i++) {
+                cipher[cipher_len + i] = param[1 + i];
+            }
+            cipher_len = (u16)(cipher_len + (u16)(len - 1));
+            out[0] = CG4Q_RESULT_OK;
+        } else {
+            cipher_len = 0;
+        }
+    } else if (cmd == CG4Q_CMD_SM2_DEC && len == 1 && param[0] == 2) {
+        u8 plain[32];
+        u16 plain_len = 0;
+        if (se_sm2_decrypt(cipher, cipher_len, plain, sizeof(plain), &plain_len) == SE_TRUE) {
+            out[0] = CG4Q_RESULT_OK;
+            out[1] = (u8)plain_len;
+            for (i = 0; i < plain_len; i++) {
+                out[2 + i] = plain[i];
+            }
+            out_len = (u8)(2 + plain_len);
+        }
+        cipher_len = 0;
     } else if (cmd == CG4Q_CMD_AUDIT_GET) {
         if (se_audit_root_get(&out[1], &count) == SE_TRUE) {
             out[0] = CG4Q_RESULT_OK;
@@ -175,8 +291,13 @@ void se_spi_init(void)
      * SPI function, not GPIO data, drives the pad.
      */
     GPIO->DS0 |= 0x0Fu;
+    s_resp_armed = 0;
+    s_release_wait = 0;
     spi_arm();
     spi_preload(zeros);
+    /* 上电先不要驱动共享线。命令到了再接回去发应答。 */
+    miso_release();
+    s_spi_quiet = 1;
 }
 
 int se_spi_poll(void)
@@ -186,6 +307,25 @@ int se_spi_poll(void)
     static u16 n = 0;
     u32 spin;
 
+    if (s_release_wait) {
+        /*
+         * 正常仍等 40ms。节拍如果停了，g_ms 不变，这里用空转把 MISO 松开，
+         * 避免数据线一直被芯片拉住。
+         */
+        if (g_ms != s_release_tick) {
+            s_release_tick = g_ms;
+            s_release_spin = 0;
+        } else if (++s_release_spin > 400000u) {
+            n = 0;
+            spi_quiet_bus();
+            return 2;
+        }
+        if ((u32)(g_ms - s_release_ms) >= 40u) {
+            n = 0;
+            spi_quiet_bus();
+            return 2;
+        }
+    }
     if (SPI0->SPI_RXFL == 0) {
         return 0;
     }
@@ -193,18 +333,39 @@ int se_spi_poll(void)
         spin = 0;
         while (SPI0->SPI_RXFL == 0) {
             if (++spin > 200000u) {
+                u16 dump = 0;
+                while ((SPI0->SPI_RXFL != 0) && (dump < CG4Q_FRAME_LEN)) {
+                    (void)SPI0->SPI_DATA;
+                    dump++;
+                }
                 n = 0;
-                return 1;
+                return 0;
             }
         }
         req[n++] = (u8)SPI0->SPI_DATA;
     }
     n = 0;
     if (!frame_ok(req)) {
-        return 1;
+        /* 这一帧是刚把应答移出去的空时钟，不是新命令。开始松开 MISO。 */
+        if (s_resp_armed) {
+            s_resp_armed = 0;
+            s_release_wait = 1;
+            s_release_ms = g_ms;
+            s_release_tick = g_ms;
+            s_release_spin = 0;
+            return 1;
+        }
+        /* 门锁的包也走这根线。不是芯片命令，线继续松开，也不延长醒着的时间。 */
+        return 0;
     }
+    s_release_wait = 0;
     handle_frame(req, resp);
     spi_preload(resp);
+    if (s_spi_quiet) {
+        miso_drive();
+        s_spi_quiet = 0;
+    }
+    s_resp_armed = 1;
     return 1;
 }
 
@@ -214,9 +375,25 @@ int se_spi_poll(void)
  */
 void se_idle_sleep(void)
 {
-    if (SPI0->SPI_RXFL != 0) {
-        return;
+    u16 dump;
+
+    /*
+     * 空闲已经满 2 秒。接收标志卡着不掉时不能因此不睡，否则整机停在 10mA。
+     * 先把残留字节读掉，再关掉 SPI。
+     */
+    /* 先松开 MISO，再关 SPI。线不能被拉进休眠。 */
+    spi_quiet_bus();
+    dump = 0;
+    while ((SPI0->SPI_RXFL != 0) && (dump < CG4Q_FRAME_LEN)) {
+        (void)SPI0->SPI_DATA;
+        dump++;
     }
+    /*
+     * 一次真实收发后 SPI 可能一直报忙。这时 WFI 能停住 CPU，主电源却
+     * 不关，整机停在 8mA 左右；7258 被按键唤醒不会脉冲 WAKE 脚，芯片
+     * 就一直停在这个状态。先复位 SPI，不改 CPU 时钟。
+     */
+    SPI_DISABLE(SPI0);
     dev1_clk_enable(WDT0_CLK_GATE_BIT);
     dev1_clk_enable(WDT1_CLK_GATE_BIT);
     WDT0->TIMER_ENABLE = 0;
@@ -233,4 +410,6 @@ void se_idle_sleep(void)
     Enter_Power_Control(CHIP_STOP_REG_TYPE);
     SCB->SCR |= SCB_SCR_SLEEPDEEP_Msk;
     __ASM volatile ("wfi");
+    /* 没进成全芯片休眠才会回到这里。复位醒来不会走到这行。 */
+    spi_rearm();
 }

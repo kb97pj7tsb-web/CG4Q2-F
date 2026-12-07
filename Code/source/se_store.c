@@ -1,15 +1,21 @@
 #include "se_store.h"
 #include "flash.h"
+#include "chip_reg.h"
+#include "core_cm3.h"
 #include "random.h"
 #include "sha1_sm3.h"
+#include "sm2.h"
 #include "common_tool.h"
 
+#include <stddef.h>
 #include <string.h>
 
 #define SE_MAGIC                0x43473451u
-#define SE_VERSION              2u
+#define SE_VERSION              3u
+#define SE_VERSION_V2           2u
 #define SE_VALID                0xA5u
-#define SE_STORE_ADDR           (FLASH_BASEADDR + 0x0007FC00u)
+/* 主 Flash 里单独的一页，链接脚本不把程序放到这里。COS 掉电还在，说明这一区能保留。 */
+#define SE_STORE_ADDR           0x0080FC00u
 
 #pragma pack(1)
 typedef struct {
@@ -30,12 +36,18 @@ typedef struct {
     u32 fail_temp;
     u8  audit_root[SE_SM3_LEN];
     u32 audit_count;
+    u8  sm2_valid;
+    u8  sm2_pri[SM2_BYTE_LEN];
+    u8  sm2_pub[SM2_BYTE_LEN * 2];
     u32 crc;
 } se_record_t;
 #pragma pack()
 
+typedef char se_v2_layout_ok[(offsetof(se_record_t, sm2_valid) == 582) ? 1 : -1];
+
 static se_record_t g_rec;
 static u8 g_ready;
+static u8 g_created;
 
 static u32 crc32_calc(const u8 *data, u16 len)
 {
@@ -95,6 +107,9 @@ static SE_STATUS store_commit(void)
     static u32 page[FLASH_PAGE_BYTESIZE / 4];
     u16 i;
     u8 *raw;
+    u32 n;
+    u32 primask;
+    SE_STATUS st;
 
     g_rec.crc = crc32_calc((const u8 *)&g_rec, (u16)(sizeof(g_rec) - sizeof(g_rec.crc)));
     for (i = 0; i < (FLASH_PAGE_BYTESIZE / 4); i++) {
@@ -104,10 +119,32 @@ static SE_STATUS store_commit(void)
     for (i = 0; i < sizeof(g_rec); i++) {
         raw[i] = ((const u8 *)&g_rec)[i];
     }
-    if (flash_page_write_main(SE_STORE_ADDR, page, 0, 0) != SE_TRUE) {
+    /*
+     * 用芯片库的主 Flash 整页编程。这个函数被链接到 RAM。
+     * 先冲刷 cache，再关掉。数据才会进到 Flash 阵列。
+     * 擦写时如果来了 SysTick，CPU 要去 Flash 里取中断函数，
+     * 擦写就停住，芯片一直醒着，电流下不来。这段先关中断。
+     */
+    flash_init(160);
+    primask = __get_PRIMASK();
+    __disable_irq();
+    CACHE->CFLUSH_REG = 1;
+    n = 2000000u;
+    while (((CACHE->CFLUSH_REG & 1u) != 0u) && (n != 0u)) {
+        n--;
+    }
+    CACHE->CENABLE_REG = 0;
+    __DSB();
+    st = flash_page_write_main(SE_STORE_ADDR, page, 0, 0);
+    CACHE->CENABLE_REG = 1;
+    __DSB();
+    if (primask == 0u) {
+        __enable_irq();
+    }
+    if (st != SE_TRUE) {
         return SE_FALSE;
     }
-    if (Mem_compare((u8 *)SE_STORE_ADDR, raw, FLASH_PAGE_BYTESIZE) != 0) {
+    if (Mem_compare((void *)SE_STORE_ADDR, raw, FLASH_PAGE_BYTESIZE) != 0) {
         return SE_FALSE;
     }
     return SE_TRUE;
@@ -125,46 +162,19 @@ static u8 page_is_blank(const u8 *page)
     return 1;
 }
 
-static void record_clear(void);
-
+/* 工程是大端（Keil BigEnd）。多字节字段在内存里高字节在前。 */
 static u32 read_u32(const u8 *p)
 {
-    return (u32)p[0] | ((u32)p[1] << 8) | ((u32)p[2] << 16) | ((u32)p[3] << 24);
+    return ((u32)p[0] << 24) | ((u32)p[1] << 16) | ((u32)p[2] << 8) | (u32)p[3];
 }
 
-static SE_STATUS migrate_v1(const u8 *page)
-{
-    u16 i;
-    u32 crc;
-
-    crc = crc32_calc(page, 140);
-    if (crc != read_u32(page + 140)) {
-        return SE_FALSE;
-    }
-    record_clear();
-    g_rec.root_valid = page[8];
-    for (i = 0; i < SE_ROOT_LEN; i++) {
-        g_rec.root_key[i] = page[12 + i];
-    }
-    g_rec.fail_face = read_u32(page + 92);
-    g_rec.fail_pwd = read_u32(page + 96);
-    g_rec.fail_temp = read_u32(page + 100);
-    for (i = 0; i < SE_SM3_LEN; i++) {
-        g_rec.audit_root[i] = page[104 + i];
-    }
-    g_rec.audit_count = read_u32(page + 136);
-    if (g_rec.root_valid != SE_VALID) {
-        return SE_FALSE;
-    }
-    return store_commit();
-}
+static SE_STATUS upgrade_v2(const u8 *page);
 
 static SE_STATUS load_record(void)
 {
     const u8 *page = (const u8 *)SE_STORE_ADDR;
     u32 crc;
     u16 i;
-    u32 version;
 
     if (page_is_blank(page)) {
         return SE_FALSE;
@@ -172,9 +182,8 @@ static SE_STATUS load_record(void)
     if (read_u32(page) != SE_MAGIC) {
         return SE_FALSE;
     }
-    version = read_u32(page + 4);
-    if (version == 1u) {
-        return migrate_v1(page);
+    if (read_u32(page + 4) == SE_VERSION_V2) {
+        return upgrade_v2(page);
     }
     for (i = 0; i < sizeof(g_rec); i++) {
         ((u8 *)&g_rec)[i] = page[i];
@@ -201,6 +210,52 @@ static void record_clear(void)
     g_rec.version = SE_VERSION;
 }
 
+static SE_STATUS fill_sm2(void)
+{
+    u8 pub[SM2_BYTE_LEN * 2];
+    u8 pri[SM2_BYTE_LEN];
+    u8 i;
+
+    if (SM2_GenKey(pub, pri, 0) != 0) {
+        return SE_FALSE;
+    }
+    if ((SM2_Check_Prikey(pri) != 0) || (SM2_Check_Pubkey(pub) != 0)) {
+        return SE_FALSE;
+    }
+    g_rec.sm2_valid = SE_VALID;
+    for (i = 0; i < SM2_BYTE_LEN; i++) {
+        g_rec.sm2_pri[i] = pri[i];
+        pri[i] = 0;
+    }
+    for (i = 0; i < (SM2_BYTE_LEN * 2); i++) {
+        g_rec.sm2_pub[i] = pub[i];
+    }
+    return SE_TRUE;
+}
+
+static SE_STATUS upgrade_v2(const u8 *page)
+{
+    u16 i;
+    u32 crc;
+
+    if (read_u32(page + 4) != SE_VERSION_V2) {
+        return SE_FALSE;
+    }
+    crc = crc32_calc(page, (u16)offsetof(se_record_t, sm2_valid));
+    if (crc != read_u32(page + offsetof(se_record_t, sm2_valid))) {
+        return SE_FALSE;
+    }
+    record_clear();
+    for (i = 0; i < offsetof(se_record_t, sm2_valid); i++) {
+        ((u8 *)&g_rec)[i] = page[i];
+    }
+    g_rec.version = SE_VERSION;
+    if (fill_sm2() != SE_TRUE) {
+        return SE_FALSE;
+    }
+    return store_commit();
+}
+
 static SE_STATUS create_root(void)
 {
     record_clear();
@@ -208,19 +263,19 @@ static SE_STATUS create_root(void)
         return SE_FALSE;
     }
     g_rec.root_valid = SE_VALID;
+    if (fill_sm2() != SE_TRUE) {
+        return SE_FALSE;
+    }
     return store_commit();
 }
 
 SE_STATUS se_init(void)
 {
     g_ready = 0;
+    g_created = 0;
     flash_init(160);
     if (load_record() != SE_TRUE) {
-        if (!page_is_blank((const u8 *)SE_STORE_ADDR)) {
-            if (flash_page_erase(SE_STORE_ADDR, 0) != SE_TRUE) {
-                return SE_FALSE;
-            }
-        }
+        g_created = 1;
         if (create_root() != SE_TRUE) {
             return SE_FALSE;
         }
@@ -229,11 +284,122 @@ SE_STATUS se_init(void)
     return SE_TRUE;
 }
 
+u8 se_boot_is_new(void)
+{
+    return g_created;
+}
+
 SE_STATUS se_root_ready(void)
 {
     if ((g_ready == 0) || (g_rec.root_valid != SE_VALID)) {
         return SE_FALSE;
     }
+    return SE_TRUE;
+}
+
+SE_STATUS se_sm2_pubkey(u8 out[64])
+{
+    u8 i;
+
+    if ((g_ready == 0) || (out == NULL) || (g_rec.sm2_valid != SE_VALID)) {
+        return SE_FALSE;
+    }
+    for (i = 0; i < (SM2_BYTE_LEN * 2); i++) {
+        out[i] = g_rec.sm2_pub[i];
+    }
+    return SE_TRUE;
+}
+
+static void wipe_bytes(u8 *p, u16 n)
+{
+    u16 i;
+
+    for (i = 0; i < n; i++) {
+        p[i] = 0;
+    }
+}
+
+SE_STATUS se_sm2_sign(const u8 *msg, u16 len, u8 sig[64])
+{
+    static const u8 sm2_id[16] = {
+        '1', '2', '3', '4', '5', '6', '7', '8',
+        '1', '2', '3', '4', '5', '6', '7', '8'
+    };
+    static u8 pri[SM2_BYTE_LEN];
+    static u8 pub[SM2_BYTE_LEN * 2];
+    static u8 excerpt[SM2_BYTE_LEN];
+    static u32 pre[SM2_WORD_LEN];
+    static user_id_t uid;
+    static SM2_excerpt_t ctx;
+    static SM2_sign_t signed_msg;
+    u8 i;
+
+    if ((g_ready == 0) || (msg == NULL) || (sig == NULL) || (len == 0) || (g_rec.sm2_valid != SE_VALID)) {
+        return SE_FALSE;
+    }
+    for (i = 0; i < SM2_BYTE_LEN; i++) {
+        pri[i] = g_rec.sm2_pri[i];
+    }
+    for (i = 0; i < (SM2_BYTE_LEN * 2); i++) {
+        pub[i] = g_rec.sm2_pub[i];
+    }
+    wipe_bytes((u8 *)&uid, sizeof(uid));
+    for (i = 0; i < sizeof(sm2_id); i++) {
+        uid.id[i] = sm2_id[i];
+    }
+    uid.bytelen = (u8)sizeof(sm2_id);
+    wipe_bytes((u8 *)&ctx, sizeof(ctx));
+    SM2_GetExcerpt_Init(&ctx, &uid, pub);
+    SM2_GetExcerpt_Update(&ctx, (u8 *)msg, len);
+    SM2_GetExcerpt_Final(&ctx, excerpt);
+    if (SM2_PreCalc(pre, pri) != 0) {
+        wipe_bytes(pri, sizeof(pri));
+        wipe_bytes((u8 *)pre, sizeof(pre));
+        return SE_FALSE;
+    }
+    if (SM2_Sign(&signed_msg, excerpt, pre) != 0) {
+        wipe_bytes(pri, sizeof(pri));
+        wipe_bytes((u8 *)pre, sizeof(pre));
+        return SE_FALSE;
+    }
+    for (i = 0; i < SM2_BYTE_LEN; i++) {
+        sig[i] = signed_msg.r[i];
+        sig[SM2_BYTE_LEN + i] = signed_msg.s[i];
+    }
+    wipe_bytes(pri, sizeof(pri));
+    wipe_bytes((u8 *)pre, sizeof(pre));
+    wipe_bytes((u8 *)&signed_msg, sizeof(signed_msg));
+    return SE_TRUE;
+}
+
+SE_STATUS se_sm2_decrypt(const u8 *cipher, u16 cipher_len, u8 *out, u16 out_max, u16 *out_len)
+{
+    static u32 pri[SM2_WORD_LEN];
+    u16 plain_len;
+    u16 i;
+    u8 *pri_bytes;
+
+    if ((g_ready == 0) || (cipher == NULL) || (out == NULL) || (out_len == NULL) || (g_rec.sm2_valid != SE_VALID)) {
+        return SE_FALSE;
+    }
+    if (cipher_len <= (SM2_BYTE_LEN * 3)) {
+        return SE_FALSE;
+    }
+    plain_len = (u16)(cipher_len - (SM2_BYTE_LEN * 3));
+    if (plain_len > out_max) {
+        return SE_FALSE;
+    }
+    pri_bytes = (u8 *)pri;
+    for (i = 0; i < SM2_BYTE_LEN; i++) {
+        pri_bytes[i] = g_rec.sm2_pri[i];
+    }
+    if (SM2_Decrypt(out, (u8 *)cipher, cipher_len, pri) != 0) {
+        wipe_bytes(pri_bytes, SM2_BYTE_LEN);
+        wipe_bytes(out, plain_len);
+        return SE_FALSE;
+    }
+    *out_len = plain_len;
+    wipe_bytes(pri_bytes, SM2_BYTE_LEN);
     return SE_TRUE;
 }
 
@@ -325,30 +491,40 @@ SE_STATUS se_pwd_clear(u8 id)
     return store_commit();
 }
 
-SE_STATUS se_pwd_verify(const u8 pwd[SE_PWD_LEN], u8 *slot_id)
+SE_STATUS se_pwd_verify(const u8 *pwd, u8 len, u8 *slot_id)
 {
     u8 i;
+    u8 start;
     u8 any = 0;
+    u8 windows;
 
     if (slot_id != NULL) {
         *slot_id = 0;
     }
-    if ((g_ready == 0) || (pwd == NULL)) {
+    if ((g_ready == 0) || (pwd == NULL) || (len < SE_PWD_LEN) || (len > SE_PWD_INPUT_MAX)) {
         return SE_FALSE;
     }
     for (i = 0; i < SE_ADMIN_SLOTS; i++) {
         if (g_rec.admin[i].valid == SE_VALID) {
             any = 1;
         }
-        if (password_matches(pwd, &g_rec.admin[i])) {
-            g_rec.fail_pwd = 0;
-            if (store_commit() != SE_TRUE) {
-                return SE_FALSE;
+    }
+    windows = (u8)(len - SE_PWD_LEN + 1u);
+    for (start = 0; start < windows; start++) {
+        for (i = 0; i < SE_ADMIN_SLOTS; i++) {
+            if (password_matches(&pwd[start], &g_rec.admin[i])) {
+                /* 次数本来就是 0 就不要再写 Flash。每次写都超过门锁等待，正确密码会读成没应答。 */
+                if (g_rec.fail_pwd != 0) {
+                    g_rec.fail_pwd = 0;
+                    if (store_commit() != SE_TRUE) {
+                        return SE_FALSE;
+                    }
+                }
+                if (slot_id != NULL) {
+                    *slot_id = (u8)(i + 1u);
+                }
+                return SE_TRUE;
             }
-            if (slot_id != NULL) {
-                *slot_id = (u8)(i + 1u);
-            }
-            return SE_TRUE;
         }
     }
     if (any == 0) {
