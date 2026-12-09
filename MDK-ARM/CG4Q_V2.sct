@@ -1,13 +1,19 @@
-; CG4Q COS。最后 1KB（0x0087FC00）留给安全存储，链接器不得占用。
+; CG4Q COS。安全记录在主 Flash 0x0080FC00，这一页不放程序。
+; 写 Flash 的等待放在 RAM 里，否则 CPU 从正在编程的 Flash 取指令会停死。
+; 只保留一个加载区，fromelf --bin 才能生成单个 CG4Q_COS.bin。
 
-LR_ROM1 0x00800000 0x0007FC00  {
-  ER_ROM1 0x00800000 0x0007FC00  {
+LR_ROM1 0x00800000 0x0000FC00  {
+  ER_ROM1 0x00800000 0x0000FC00  {
    *.o (RESET, +First)
    *(InRoot$$Sections)
    .ANY (+RO)
   }
 
-  RW_RAM1 0x20000000 0x0001FFFC  {
+  ER_RAMCODE 0x2001E000 0x00001FFC  {
+   flash.o (+RO)
+  }
+
+  RW_RAM1 0x20000000 0x0001E000  {
    .ANY (+RW +ZI)
   }
 }

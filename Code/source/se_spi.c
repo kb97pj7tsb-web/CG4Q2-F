@@ -18,6 +18,8 @@
 #define CG4Q_CMD_SM2_PUB    0x38
 #define CG4Q_CMD_SM2_SIGN   0x39
 #define CG4Q_CMD_SM2_DEC    0x3A
+#define CG4Q_CMD_FW_PUB     0x3B
+#define CG4Q_CMD_FW_CHK     0x3C
 #define CG4Q_RESULT_OK      0x01
 #define CG4Q_RESULT_FAIL    0x00
 #define CG4Q_DEC_MAX        128
@@ -162,6 +164,12 @@ static void handle_frame(const u8 *req, u8 *resp)
     static u8 sig_ok;
     static u8 cipher[CG4Q_DEC_MAX];
     static u16 cipher_len;
+    static u8 fw_pub[64];
+    static u8 fw_pub_x;
+    static u8 fw_digest[32];
+    static u8 fw_sig[64];
+    static u32 fw_ver;
+    static u8 fw_digest_ok;
     u8 cmd = req[4];
     u8 len = req[3];
     const u8 *param = &req[5];
@@ -253,6 +261,50 @@ static void handle_frame(const u8 *req, u8 *resp)
             out_len = (u8)(2 + plain_len);
         }
         cipher_len = 0;
+    } else if (cmd == CG4Q_CMD_FW_PUB && len == 1 && param[0] == 2) {
+        out[0] = (se_fw_pub_ready() == SE_TRUE) ? CG4Q_RESULT_OK : CG4Q_RESULT_FAIL;
+    } else if (cmd == CG4Q_CMD_FW_PUB && len == 33 && param[0] == 0) {
+        for (i = 0; i < 32; i++) {
+            fw_pub[i] = param[1 + i];
+        }
+        fw_pub_x = 1;
+        out[0] = CG4Q_RESULT_OK;
+    } else if (cmd == CG4Q_CMD_FW_PUB && len == 33 && param[0] == 1 && fw_pub_x != 0) {
+        for (i = 0; i < 32; i++) {
+            fw_pub[32 + i] = param[1 + i];
+        }
+        fw_pub_x = 0;
+        out[0] = (se_fw_pub_set(fw_pub) == SE_TRUE) ? CG4Q_RESULT_OK : CG4Q_RESULT_FAIL;
+    } else if (cmd == CG4Q_CMD_FW_CHK && len == 5 && param[0] == 3) {
+        /* 只比单调版本，不改正在进行的验签。 */
+        fw_ver = ((u32)param[1] << 24) | ((u32)param[2] << 16) | ((u32)param[3] << 8) | (u32)param[4];
+        out[0] = (se_fw_ver_too_old(fw_ver) != 0) ? SE_FW_OLD : CG4Q_RESULT_OK;
+    } else if (cmd == CG4Q_CMD_FW_CHK && len == 37 && param[0] == 0) {
+        fw_ver = ((u32)param[1] << 24) | ((u32)param[2] << 16) | ((u32)param[3] << 8) | (u32)param[4];
+        if (se_fw_ver_too_old(fw_ver) != 0) {
+            fw_digest_ok = 0;
+            out[0] = SE_FW_OLD;
+        } else {
+            for (i = 0; i < 32; i++) {
+                fw_digest[i] = param[5 + i];
+            }
+            fw_digest_ok = 1;
+            out[0] = CG4Q_RESULT_OK;
+        }
+    } else if (cmd == CG4Q_CMD_FW_CHK && len == 33 && param[0] == 1 && fw_digest_ok != 0) {
+        for (i = 0; i < 32; i++) {
+            fw_sig[i] = param[1 + i];
+        }
+        out[0] = CG4Q_RESULT_OK;
+    } else if (cmd == CG4Q_CMD_FW_CHK && len == 33 && param[0] == 2 && fw_digest_ok != 0) {
+        u8 st;
+
+        for (i = 0; i < 32; i++) {
+            fw_sig[32 + i] = param[1 + i];
+        }
+        fw_digest_ok = 0;
+        st = se_fw_check(fw_ver, fw_digest, fw_sig);
+        out[0] = (st == SE_FW_OK) ? CG4Q_RESULT_OK : st;
     } else if (cmd == CG4Q_CMD_AUDIT_GET) {
         if (se_audit_root_get(&out[1], &count) == SE_TRUE) {
             out[0] = CG4Q_RESULT_OK;

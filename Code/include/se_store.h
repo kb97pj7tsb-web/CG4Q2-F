@@ -65,4 +65,18 @@ SE_STATUS se_fail_clear(u8 type);
 SE_STATUS se_audit_append(const u8 *event, u16 len);
 SE_STATUS se_audit_root_get(u8 out[SE_SM3_LEN], u32 *count);
 
+/* 固件验签公钥，和设备 SM2 分开。私钥不进芯片。 */
+#define SE_FW_OK                0
+#define SE_FW_NOKEY             2
+#define SE_FW_BAD               3
+#define SE_FW_OLD               4
+
+SE_STATUS se_fw_pub_set(const u8 pub[64]);
+/* 固件验签公钥是否已就绪。 */
+SE_STATUS se_fw_pub_ready(void);
+/* 1：包里的 ver 比芯片里已存的小，应直接拒绝。0：可通过或不曾记过版本。 */
+u8 se_fw_ver_too_old(u32 ver);
+/* digest 是待签内容的 SM3。用户标识固定为 7258FWSIGN000001。ver 只增不减。 */
+u8 se_fw_check(u32 ver, const u8 digest[32], const u8 sig[64]);
+
 #endif

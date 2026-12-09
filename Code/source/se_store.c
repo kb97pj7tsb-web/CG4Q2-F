@@ -11,8 +11,11 @@
 #include <string.h>
 
 #define SE_MAGIC                0x43473451u
-#define SE_VERSION              3u
+#define SE_VERSION              4u
+#define SE_VERSION_V3           3u
 #define SE_VERSION_V2           2u
+/* 版本 3 记录里，crc 之前的字节数。后面加固件公钥不能把旧记录认成空白。 */
+#define SE_V3_DATA              679u
 #define SE_VALID                0xA5u
 /* 主 Flash 里单独的一页，链接脚本不把程序放到这里。COS 掉电还在，说明这一区能保留。 */
 #define SE_STORE_ADDR           0x0080FC00u
@@ -39,11 +42,19 @@ typedef struct {
     u8  sm2_valid;
     u8  sm2_pri[SM2_BYTE_LEN];
     u8  sm2_pub[SM2_BYTE_LEN * 2];
+    /* 固件验签公钥，和设备 SM2 不是同一把。fw_ver 只给 7258 防回滚用。 */
+    u8  fw_valid;
+    u8  fw_ver_set;
+    u8  fw_rsv[2];
+    u8  fw_pub[SM2_BYTE_LEN * 2];
+    u32 fw_ver;
     u32 crc;
 } se_record_t;
 #pragma pack()
 
 typedef char se_v2_layout_ok[(offsetof(se_record_t, sm2_valid) == 582) ? 1 : -1];
+typedef char se_v3_layout_ok[(offsetof(se_record_t, fw_valid) == SE_V3_DATA) ? 1 : -1];
+typedef char se_page_ok[(sizeof(se_record_t) <= 1024) ? 1 : -1];
 
 static se_record_t g_rec;
 static u8 g_ready;
@@ -169,6 +180,7 @@ static u32 read_u32(const u8 *p)
 }
 
 static SE_STATUS upgrade_v2(const u8 *page);
+static SE_STATUS upgrade_v3(const u8 *page);
 
 static SE_STATUS load_record(void)
 {
@@ -184,6 +196,9 @@ static SE_STATUS load_record(void)
     }
     if (read_u32(page + 4) == SE_VERSION_V2) {
         return upgrade_v2(page);
+    }
+    if (read_u32(page + 4) == SE_VERSION_V3) {
+        return upgrade_v3(page);
     }
     for (i = 0; i < sizeof(g_rec); i++) {
         ((u8 *)&g_rec)[i] = page[i];
@@ -253,6 +268,30 @@ static SE_STATUS upgrade_v2(const u8 *page)
     if (fill_sm2() != SE_TRUE) {
         return SE_FALSE;
     }
+    return store_commit();
+}
+
+/* 版本 3 只多了设备 SM2。这里原样保留前面的记录，固件公钥先空着，不重新生成 RootKey。 */
+static SE_STATUS upgrade_v3(const u8 *page)
+{
+    u16 i;
+    u32 crc;
+
+    if (read_u32(page + 4) != SE_VERSION_V3) {
+        return SE_FALSE;
+    }
+    crc = crc32_calc(page, (u16)SE_V3_DATA);
+    if (crc != read_u32(page + SE_V3_DATA)) {
+        return SE_FALSE;
+    }
+    record_clear();
+    for (i = 0; i < SE_V3_DATA; i++) {
+        ((u8 *)&g_rec)[i] = page[i];
+    }
+    g_rec.version = SE_VERSION;
+    g_rec.fw_valid = 0;
+    g_rec.fw_ver_set = 0;
+    g_rec.fw_ver = 0;
     return store_commit();
 }
 
@@ -618,4 +657,100 @@ SE_STATUS se_audit_root_get(u8 out[SE_SM3_LEN], u32 *count)
         *count = g_rec.audit_count;
     }
     return SE_TRUE;
+}
+
+SE_STATUS se_fw_pub_ready(void)
+{
+    if ((g_ready == 0) || (g_rec.fw_valid != SE_VALID)) {
+        return SE_FALSE;
+    }
+    return SE_TRUE;
+}
+
+SE_STATUS se_fw_pub_set(const u8 pub[64])
+{
+    u8 i;
+
+    if ((g_ready == 0) || (pub == NULL)) {
+        return SE_FALSE;
+    }
+    if (SM2_Check_Pubkey((u8 *)pub) != 0) {
+        return SE_FALSE;
+    }
+    /* 已是同一把公钥则不重写 Flash，方便 7258 上电自动补钥。 */
+    if (g_rec.fw_valid == SE_VALID) {
+        for (i = 0; i < (SM2_BYTE_LEN * 2); i++) {
+            if (g_rec.fw_pub[i] != pub[i]) {
+                break;
+            }
+        }
+        if (i == (SM2_BYTE_LEN * 2)) {
+            return SE_TRUE;
+        }
+    }
+    for (i = 0; i < (SM2_BYTE_LEN * 2); i++) {
+        g_rec.fw_pub[i] = pub[i];
+    }
+    g_rec.fw_valid = SE_VALID;
+    return store_commit();
+}
+
+u8 se_fw_ver_too_old(u32 ver)
+{
+    if ((g_ready == 0) || (g_rec.fw_ver_set == 0)) {
+        return 0;
+    }
+    return (ver < g_rec.fw_ver) ? 1u : 0u;
+}
+
+u8 se_fw_check(u32 ver, const u8 digest[32], const u8 sig[64])
+{
+    static const u8 fw_id[16] = {
+        '7', '2', '5', '8', 'F', 'W', 'S', 'I',
+        'G', 'N', '0', '0', '0', '0', '0', '1'
+    };
+    static user_id_t uid;
+    static SM2_excerpt_t ctx;
+    static SM2_sign_t signed_msg;
+    static u8 excerpt[SM2_BYTE_LEN];
+    static u8 pub[SM2_BYTE_LEN * 2];
+    u8 i;
+
+    if ((g_ready == 0) || (digest == NULL) || (sig == NULL)) {
+        return 0xFF;
+    }
+    if (g_rec.fw_valid != SE_VALID) {
+        return SE_FW_NOKEY;
+    }
+    /* 先比版本，旧包不必再做 SM2。 */
+    if (se_fw_ver_too_old(ver) != 0) {
+        return SE_FW_OLD;
+    }
+    for (i = 0; i < (SM2_BYTE_LEN * 2); i++) {
+        pub[i] = g_rec.fw_pub[i];
+    }
+    wipe_bytes((u8 *)&uid, sizeof(uid));
+    for (i = 0; i < sizeof(fw_id); i++) {
+        uid.id[i] = fw_id[i];
+    }
+    uid.bytelen = (u8)sizeof(fw_id);
+    wipe_bytes((u8 *)&ctx, sizeof(ctx));
+    SM2_GetExcerpt_Init(&ctx, &uid, pub);
+    SM2_GetExcerpt_Update(&ctx, (u8 *)digest, SE_SM3_LEN);
+    SM2_GetExcerpt_Final(&ctx, excerpt);
+    for (i = 0; i < SM2_BYTE_LEN; i++) {
+        signed_msg.r[i] = sig[i];
+        signed_msg.s[i] = sig[SM2_BYTE_LEN + i];
+    }
+    if (SM2_Verify_Sign(&signed_msg, excerpt, pub, NULL) != 0) {
+        return SE_FW_BAD;
+    }
+    if ((g_rec.fw_ver_set == 0) || (ver != g_rec.fw_ver)) {
+        g_rec.fw_ver_set = SE_VALID;
+        g_rec.fw_ver = ver;
+        if (store_commit() != SE_TRUE) {
+            return 0xFF;
+        }
+    }
+    return SE_FW_OK;
 }
