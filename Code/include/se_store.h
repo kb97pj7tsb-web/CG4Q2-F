@@ -79,4 +79,10 @@ u8 se_fw_ver_too_old(u32 ver);
 /* digest 是待签内容的 SM3。用户标识固定为 7258FWSIGN000001。ver 只增不减。 */
 u8 se_fw_check(u32 ver, const u8 digest[32], const u8 sig[64]);
 
+/* 8767 固件验签，和 7258 的公钥、版本分开。用户标识固定为 8767FWSIGN000001。 */
+SE_STATUS se_mcu_pub_set(const u8 pub[64]);
+SE_STATUS se_mcu_pub_ready(void);
+u8 se_mcu_ver_too_old(u32 ver);
+u8 se_mcu_check(u32 ver, const u8 digest[32], const u8 sig[64]);
+
 #endif

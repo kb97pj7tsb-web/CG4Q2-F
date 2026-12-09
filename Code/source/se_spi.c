@@ -20,6 +20,8 @@
 #define CG4Q_CMD_SM2_DEC    0x3A
 #define CG4Q_CMD_FW_PUB     0x3B
 #define CG4Q_CMD_FW_CHK     0x3C
+#define CG4Q_CMD_MCU_PUB    0x3D
+#define CG4Q_CMD_MCU_CHK    0x3E
 #define CG4Q_RESULT_OK      0x01
 #define CG4Q_RESULT_FAIL    0x00
 #define CG4Q_DEC_MAX        128
@@ -170,6 +172,12 @@ static void handle_frame(const u8 *req, u8 *resp)
     static u8 fw_sig[64];
     static u32 fw_ver;
     static u8 fw_digest_ok;
+    static u8 mcu_pub[64];
+    static u8 mcu_pub_x;
+    static u8 mcu_digest[32];
+    static u8 mcu_sig[64];
+    static u32 mcu_ver;
+    static u8 mcu_digest_ok;
     u8 cmd = req[4];
     u8 len = req[3];
     const u8 *param = &req[5];
@@ -304,6 +312,49 @@ static void handle_frame(const u8 *req, u8 *resp)
         }
         fw_digest_ok = 0;
         st = se_fw_check(fw_ver, fw_digest, fw_sig);
+        out[0] = (st == SE_FW_OK) ? CG4Q_RESULT_OK : st;
+    } else if (cmd == CG4Q_CMD_MCU_PUB && len == 1 && param[0] == 2) {
+        out[0] = (se_mcu_pub_ready() == SE_TRUE) ? CG4Q_RESULT_OK : CG4Q_RESULT_FAIL;
+    } else if (cmd == CG4Q_CMD_MCU_PUB && len == 33 && param[0] == 0) {
+        for (i = 0; i < 32; i++) {
+            mcu_pub[i] = param[1 + i];
+        }
+        mcu_pub_x = 1;
+        out[0] = CG4Q_RESULT_OK;
+    } else if (cmd == CG4Q_CMD_MCU_PUB && len == 33 && param[0] == 1 && mcu_pub_x != 0) {
+        for (i = 0; i < 32; i++) {
+            mcu_pub[32 + i] = param[1 + i];
+        }
+        mcu_pub_x = 0;
+        out[0] = (se_mcu_pub_set(mcu_pub) == SE_TRUE) ? CG4Q_RESULT_OK : CG4Q_RESULT_FAIL;
+    } else if (cmd == CG4Q_CMD_MCU_CHK && len == 5 && param[0] == 3) {
+        mcu_ver = ((u32)param[1] << 24) | ((u32)param[2] << 16) | ((u32)param[3] << 8) | (u32)param[4];
+        out[0] = (se_mcu_ver_too_old(mcu_ver) != 0) ? SE_FW_OLD : CG4Q_RESULT_OK;
+    } else if (cmd == CG4Q_CMD_MCU_CHK && len == 37 && param[0] == 0) {
+        mcu_ver = ((u32)param[1] << 24) | ((u32)param[2] << 16) | ((u32)param[3] << 8) | (u32)param[4];
+        if (se_mcu_ver_too_old(mcu_ver) != 0) {
+            mcu_digest_ok = 0;
+            out[0] = SE_FW_OLD;
+        } else {
+            for (i = 0; i < 32; i++) {
+                mcu_digest[i] = param[5 + i];
+            }
+            mcu_digest_ok = 1;
+            out[0] = CG4Q_RESULT_OK;
+        }
+    } else if (cmd == CG4Q_CMD_MCU_CHK && len == 33 && param[0] == 1 && mcu_digest_ok != 0) {
+        for (i = 0; i < 32; i++) {
+            mcu_sig[i] = param[1 + i];
+        }
+        out[0] = CG4Q_RESULT_OK;
+    } else if (cmd == CG4Q_CMD_MCU_CHK && len == 33 && param[0] == 2 && mcu_digest_ok != 0) {
+        u8 st;
+
+        for (i = 0; i < 32; i++) {
+            mcu_sig[32 + i] = param[1 + i];
+        }
+        mcu_digest_ok = 0;
+        st = se_mcu_check(mcu_ver, mcu_digest, mcu_sig);
         out[0] = (st == SE_FW_OK) ? CG4Q_RESULT_OK : st;
     } else if (cmd == CG4Q_CMD_AUDIT_GET) {
         if (se_audit_root_get(&out[1], &count) == SE_TRUE) {
