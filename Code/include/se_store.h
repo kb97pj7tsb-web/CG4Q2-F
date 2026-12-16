@@ -26,6 +26,8 @@
 #define SE_FAIL_FACE            0
 #define SE_FAIL_PWD             1
 #define SE_FAIL_TEMP            2
+/* 三套一次清掉，只写一次 Flash。 */
+#define SE_FAIL_ALL             0xFFu
 
 /* 上电加载安全区。已有有效记录则沿用。空白或认不出来时擦掉这一页并重新生成 RootKey。 */
 SE_STATUS se_init(void);
@@ -44,6 +46,20 @@ SE_STATUS se_sm2_sign(const u8 *msg, u16 len, u8 sig[64]);
 
 /* 用设备私钥解开 SM2 密文。密文顺序 C1 || C3 || C2，长度 = 明文长度 + 96。 */
 SE_STATUS se_sm2_decrypt(const u8 *cipher, u16 cipher_len, u8 *out, u16 out_max, u16 *out_len);
+
+/* 用外部公钥做 SM2 加密。明文最长 256。密文 C1||C3||C2，长度 = 明文 + 96。 */
+SE_STATUS se_sm2_encrypt(const u8 pubkey[64], const u8 *msg, u16 msg_len,
+                         u8 *out, u16 out_max, u16 *out_len);
+/* 长明文分步加密。Update 的明文必须正好 128 字节。Final 的剩余长度必须小于 128。 */
+SE_STATUS se_sm2_enc_begin(const u8 pubkey[64], u8 c1_out[64]);
+SE_STATUS se_sm2_enc_update(const u8 plain[128], u8 c2_out[128]);
+SE_STATUS se_sm2_enc_final(const u8 *plain, u16 rem, u8 c3_out[32], u8 *c2_last);
+
+/* 用外部公钥验 SM2 签名。用户标识 1234567812345678。sig 为 r||s。 */
+SE_STATUS se_sm2_verify(const u8 pubkey[64], const u8 *msg, u16 len, const u8 sig[64]);
+
+/* 是否已有任意一个常驻密码。只查看，不加试错次数。1 有，0 没有。 */
+u8 se_pwd_any(void);
 
 /* 登记某个管理员槽的 8 位密码。id 为 1~10。片内保存 SM3(盐||密码) 和盐。 */
 SE_STATUS se_pwd_enroll(u8 id, const u8 pwd[SE_PWD_LEN]);

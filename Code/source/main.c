@@ -97,6 +97,15 @@ int main(void)
             idle_ms = g_ms;
             quiet_spins = 0;
         }
+        /*
+         * 应答还在发送缓冲里。主机这次要等 3 秒才来读。
+         * 若仍按 2 秒进休眠，MISO 会先松开，主机读到的全是 00。
+         * 从应答放进缓冲起保留 8 秒；没人来读再睡。
+         */
+        if (se_spi_resp_pending() && ((u32)(g_ms - idle_ms) < 8000u)) {
+            quiet_spins = 0;
+            continue;
+        }
         if (g_ms != tick_seen) {
             tick_seen = g_ms;
             quiet_spins = 0;

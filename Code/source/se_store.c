@@ -481,6 +481,163 @@ SE_STATUS se_sm2_decrypt(const u8 *cipher, u16 cipher_len, u8 *out, u16 out_max,
     return SE_TRUE;
 }
 
+/*
+ * 一律走一次性 SM2_Encrypt。云端已经解开过这条路径的密文。
+ * 明文可以到 256 字节。算完后应答会在缓冲里保留，主机等几秒再读。
+ */
+static __align(4) u8 s_enc_pub[SM2_BYTE_LEN * 2];
+static __align(4) SM2_EncDec_t s_enc_ctx;
+static __align(4) u8 s_enc_part[128];
+static u8 s_enc_on;
+
+SE_STATUS se_sm2_encrypt(const u8 pubkey[64], const u8 *msg, u16 msg_len,
+                         u8 *out, u16 out_max, u16 *out_len)
+{
+    static __align(4) u8 pub[SM2_BYTE_LEN * 2];
+    u16 need;
+    u16 got;
+    u16 i;
+
+    if ((g_ready == 0) || (pubkey == NULL) || (msg == NULL) || (out == NULL) || (out_len == NULL)) {
+        return SE_FALSE;
+    }
+    if ((msg_len == 0) || (msg_len > 256)) {
+        return SE_FALSE;
+    }
+    need = (u16)(msg_len + (SM2_BYTE_LEN * 3));
+    if (need > out_max) {
+        return SE_FALSE;
+    }
+    for (i = 0; i < (SM2_BYTE_LEN * 2); i++) {
+        pub[i] = pubkey[i];
+    }
+    if (SM2_Check_Pubkey(pub) != 0) {
+        wipe_bytes(pub, sizeof(pub));
+        return SE_FALSE;
+    }
+    got = SM2_Encrypt(out, (u8 *)msg, msg_len, pub, 0);
+    wipe_bytes(pub, sizeof(pub));
+    if (got != need) {
+        wipe_bytes(out, need);
+        return SE_FALSE;
+    }
+    *out_len = got;
+    return SE_TRUE;
+}
+
+SE_STATUS se_sm2_enc_begin(const u8 pubkey[64], u8 c1_out[64])
+{
+    u16 i;
+    int rc;
+
+    s_enc_on = 0;
+    if ((g_ready == 0) || (pubkey == NULL) || (c1_out == NULL)) {
+        return SE_FALSE;
+    }
+    for (i = 0; i < 64; i++) {
+        s_enc_pub[i] = pubkey[i];
+    }
+    if (SM2_Check_Pubkey(s_enc_pub) != 0) {
+        wipe_bytes(s_enc_pub, sizeof(s_enc_pub));
+        return SE_FALSE;
+    }
+    memset(&s_enc_ctx, 0, sizeof(s_enc_ctx));
+    rc = SM2_Encrypt_Init(&s_enc_ctx, s_enc_pub, 0, c1_out);
+    if (rc != 0) {
+        wipe_bytes((u8 *)&s_enc_ctx, sizeof(s_enc_ctx));
+        wipe_bytes(s_enc_pub, sizeof(s_enc_pub));
+        return SE_FALSE;
+    }
+    s_enc_on = 1;
+    return SE_TRUE;
+}
+
+SE_STATUS se_sm2_enc_update(const u8 plain[128], u8 c2_out[128])
+{
+    u16 i;
+    int rc;
+
+    if ((s_enc_on == 0) || (plain == NULL) || (c2_out == NULL)) {
+        return SE_FALSE;
+    }
+    for (i = 0; i < 128; i++) {
+        s_enc_part[i] = plain[i];
+    }
+    rc = SM2_Encrypt_Update(&s_enc_ctx, s_enc_part, c2_out);
+    if (rc != 0) {
+        s_enc_on = 0;
+        return SE_FALSE;
+    }
+    return SE_TRUE;
+}
+
+SE_STATUS se_sm2_enc_final(const u8 *plain, u16 rem, u8 c3_out[32], u8 *c2_last)
+{
+    u16 i;
+    int rc;
+
+    if ((s_enc_on == 0) || (rem >= 128) || (c3_out == NULL) || (c2_last == NULL)
+        || ((rem != 0) && (plain == NULL))) {
+        s_enc_on = 0;
+        return SE_FALSE;
+    }
+    for (i = 0; i < rem; i++) {
+        s_enc_part[i] = plain[i];
+    }
+    rc = SM2_Encrypt_Final(&s_enc_ctx, s_enc_part, rem, c3_out, c2_last);
+    s_enc_on = 0;
+    wipe_bytes((u8 *)&s_enc_ctx, sizeof(s_enc_ctx));
+    wipe_bytes(s_enc_pub, sizeof(s_enc_pub));
+    wipe_bytes(s_enc_part, sizeof(s_enc_part));
+    return (rc == 0) ? SE_TRUE : SE_FALSE;
+}
+
+SE_STATUS se_sm2_verify(const u8 pubkey[64], const u8 *msg, u16 len, const u8 sig[64])
+{
+    static const u8 sm2_id[16] = {
+        '1', '2', '3', '4', '5', '6', '7', '8',
+        '1', '2', '3', '4', '5', '6', '7', '8'
+    };
+    static u8 pub[SM2_BYTE_LEN * 2];
+    static u8 excerpt[SM2_BYTE_LEN];
+    static user_id_t uid;
+    static SM2_excerpt_t ctx;
+    static SM2_sign_t signed_msg;
+    u8 i;
+
+    if ((g_ready == 0) || (pubkey == NULL) || (msg == NULL) || (sig == NULL) || (len == 0)) {
+        return SE_FALSE;
+    }
+    for (i = 0; i < (SM2_BYTE_LEN * 2); i++) {
+        pub[i] = pubkey[i];
+    }
+    if (SM2_Check_Pubkey(pub) != 0) {
+        wipe_bytes(pub, sizeof(pub));
+        return SE_FALSE;
+    }
+    wipe_bytes((u8 *)&uid, sizeof(uid));
+    for (i = 0; i < sizeof(sm2_id); i++) {
+        uid.id[i] = sm2_id[i];
+    }
+    uid.bytelen = (u8)sizeof(sm2_id);
+    wipe_bytes((u8 *)&ctx, sizeof(ctx));
+    SM2_GetExcerpt_Init(&ctx, &uid, pub);
+    SM2_GetExcerpt_Update(&ctx, (u8 *)msg, len);
+    SM2_GetExcerpt_Final(&ctx, excerpt);
+    for (i = 0; i < SM2_BYTE_LEN; i++) {
+        signed_msg.r[i] = sig[i];
+        signed_msg.s[i] = sig[SM2_BYTE_LEN + i];
+    }
+    if (SM2_Verify_Sign(&signed_msg, excerpt, pub, NULL) != 0) {
+        wipe_bytes(pub, sizeof(pub));
+        wipe_bytes((u8 *)&signed_msg, sizeof(signed_msg));
+        return SE_FALSE;
+    }
+    wipe_bytes(pub, sizeof(pub));
+    wipe_bytes((u8 *)&signed_msg, sizeof(signed_msg));
+    return SE_TRUE;
+}
+
 static SE_STATUS hash_password(const u8 pwd[SE_PWD_LEN], const u8 salt[SE_SALT_LEN], u8 out[SE_SM3_LEN])
 {
     u8 msg[SE_SALT_LEN + SE_PWD_LEN];
@@ -518,6 +675,21 @@ static u8 password_matches(const u8 pwd[SE_PWD_LEN], const se_admin_pwd_t *slot)
         return 0;
     }
     return same_bytes(hash, slot->hash, SE_SM3_LEN);
+}
+
+u8 se_pwd_any(void)
+{
+    u8 i;
+
+    if (g_ready == 0) {
+        return 0;
+    }
+    for (i = 0; i < SE_ADMIN_SLOTS; i++) {
+        if (g_rec.admin[i].valid == SE_VALID) {
+            return 1;
+        }
+    }
+    return 0;
 }
 
 SE_STATUS se_pwd_enroll(u8 id, const u8 pwd[SE_PWD_LEN])
@@ -655,9 +827,22 @@ SE_STATUS se_fail_clear(u8 type)
     if (g_ready == 0) {
         return SE_FALSE;
     }
+    /* 已经是 0 就别擦页。连续擦三次时，最后一次经常写失败。 */
+    if (type == SE_FAIL_ALL) {
+        if ((g_rec.fail_face == 0) && (g_rec.fail_pwd == 0) && (g_rec.fail_temp == 0)) {
+            return SE_TRUE;
+        }
+        g_rec.fail_face = 0;
+        g_rec.fail_pwd = 0;
+        g_rec.fail_temp = 0;
+        return store_commit();
+    }
     slot = fail_slot(type);
     if (slot == NULL) {
         return SE_FALSE;
+    }
+    if (*slot == 0) {
+        return SE_TRUE;
     }
     *slot = 0;
     return store_commit();

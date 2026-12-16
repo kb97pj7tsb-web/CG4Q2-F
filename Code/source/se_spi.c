@@ -22,9 +22,15 @@
 #define CG4Q_CMD_FW_CHK     0x3C
 #define CG4Q_CMD_MCU_PUB    0x3D
 #define CG4Q_CMD_MCU_CHK    0x3E
+#define CG4Q_CMD_SM2_ENC    0x3F
+#define CG4Q_CMD_SM2_VFY    0x40
+#define CG4Q_VFY_MSG_MAX    96
 #define CG4Q_RESULT_OK      0x01
 #define CG4Q_RESULT_FAIL    0x00
-#define CG4Q_DEC_MAX        128
+#define CG4Q_DEC_MAX        384
+#define CG4Q_DEC_PLAIN_MAX  (CG4Q_DEC_MAX - 96)
+#define CG4Q_ENC_MSG_MAX    256
+#define CG4Q_ENC_CIPHER_MAX (CG4Q_ENC_MSG_MAX + 96)
 
 /*
  * 应答的 64 个时钟收完之后，MISO 还要让给门锁。
@@ -166,6 +172,23 @@ static void handle_frame(const u8 *req, u8 *resp)
     static u8 sig_ok;
     static u8 cipher[CG4Q_DEC_MAX];
     static u16 cipher_len;
+    static u8 dec_plain[CG4Q_DEC_PLAIN_MAX];
+    static u16 dec_plain_len;
+    static u8 enc_pub[64];
+    static u16 enc_pub_len;
+    static u8 enc_msg[CG4Q_ENC_MSG_MAX];
+    static u16 enc_msg_len;
+    static u8 enc_out[CG4Q_ENC_CIPHER_MAX];
+    static u16 enc_out_len;
+    static u16 enc_stream_off;
+    static u8 enc_blk[128];
+    static u8 enc_c3[32];
+    static u8 vfy_pub[64];
+    static u16 vfy_pub_len;
+    static u8 vfy_msg[CG4Q_VFY_MSG_MAX];
+    static u16 vfy_msg_len;
+    static u8 vfy_sig[64];
+    static u16 vfy_sig_len;
     static u8 fw_pub[64];
     static u8 fw_pub_x;
     static u8 fw_digest[32];
@@ -193,6 +216,11 @@ static void handle_frame(const u8 *req, u8 *resp)
         out[0] = (se_pwd_clear(param[0]) == SE_TRUE) ? CG4Q_RESULT_OK : CG4Q_RESULT_FAIL;
     } else if (cmd == CG4Q_CMD_ENROLL && len == (1u + SE_PWD_LEN)) {
         out[0] = (se_pwd_enroll(param[0], &param[1]) == SE_TRUE) ? CG4Q_RESULT_OK : CG4Q_RESULT_FAIL;
+    } else if (cmd == CG4Q_CMD_VERIFY && len == 0) {
+        /* 只问有没有常驻密码，不加试错次数。 */
+        out[0] = CG4Q_RESULT_OK;
+        out[1] = se_pwd_any();
+        out_len = 2;
     } else if (cmd == CG4Q_CMD_VERIFY && len >= SE_PWD_LEN && len <= SE_PWD_INPUT_MAX) {
         u8 slot = 0;
         if (se_pwd_verify(param, len, &slot) == SE_TRUE) {
@@ -246,6 +274,7 @@ static void handle_frame(const u8 *req, u8 *resp)
         out_len = 33;
     } else if (cmd == CG4Q_CMD_SM2_DEC && len == 1 && param[0] == 0) {
         cipher_len = 0;
+        dec_plain_len = 0;
         out[0] = CG4Q_RESULT_OK;
     } else if (cmd == CG4Q_CMD_SM2_DEC && len >= 2 && param[0] == 1) {
         if ((u16)cipher_len + (u16)(len - 1) <= CG4Q_DEC_MAX) {
@@ -258,17 +287,178 @@ static void handle_frame(const u8 *req, u8 *resp)
             cipher_len = 0;
         }
     } else if (cmd == CG4Q_CMD_SM2_DEC && len == 1 && param[0] == 2) {
-        u8 plain[32];
-        u16 plain_len = 0;
-        if (se_sm2_decrypt(cipher, cipher_len, plain, sizeof(plain), &plain_len) == SE_TRUE) {
+        dec_plain_len = 0;
+        if (se_sm2_decrypt(cipher, cipher_len, dec_plain, sizeof(dec_plain), &dec_plain_len) == SE_TRUE) {
             out[0] = CG4Q_RESULT_OK;
-            out[1] = (u8)plain_len;
-            for (i = 0; i < plain_len; i++) {
-                out[2 + i] = plain[i];
+            if (dec_plain_len <= 32) {
+                out[1] = (u8)dec_plain_len;
+                for (i = 0; i < dec_plain_len; i++) {
+                    out[2 + i] = dec_plain[i];
+                }
+                out_len = (u8)(2 + dec_plain_len);
+            } else {
+                /* 0xFF 表示明文更长，后面用子命令 3 按偏移来取 */
+                out[1] = 0xFF;
+                out[2] = (u8)(dec_plain_len & 0xFF);
+                out[3] = (u8)((dec_plain_len >> 8) & 0xFF);
+                out_len = 4;
             }
-            out_len = (u8)(2 + plain_len);
         }
         cipher_len = 0;
+    } else if (cmd == CG4Q_CMD_SM2_DEC && len == 3 && param[0] == 3) {
+        u16 off = (u16)param[1] | ((u16)param[2] << 8);
+        u8 n = 0;
+        if (off < dec_plain_len) {
+            u16 left = (u16)(dec_plain_len - off);
+            /* 先按 16 位比较。截成 u8 后 260 会变成 4，后面一包变成 0。 */
+            if (left > 32) {
+                left = 32;
+            }
+            n = (u8)left;
+            out[0] = CG4Q_RESULT_OK;
+            out[1] = n;
+            for (i = 0; i < n; i++) {
+                out[2 + i] = dec_plain[off + i];
+            }
+            out_len = (u8)(2 + n);
+        }
+    } else if (cmd == CG4Q_CMD_SM2_ENC && len == 1 && param[0] == 0) {
+        enc_pub_len = 0;
+        enc_msg_len = 0;
+        enc_out_len = 0;
+        enc_stream_off = 0;
+        out[0] = CG4Q_RESULT_OK;
+    } else if (cmd == CG4Q_CMD_SM2_ENC && len >= 2 && param[0] == 1) {
+        if ((u16)enc_pub_len + (u16)(len - 1) <= 64) {
+            for (i = 0; i < (u8)(len - 1); i++) {
+                enc_pub[enc_pub_len + i] = param[1 + i];
+            }
+            enc_pub_len = (u16)(enc_pub_len + (u16)(len - 1));
+            out[0] = CG4Q_RESULT_OK;
+        } else {
+            enc_pub_len = 0;
+        }
+    } else if (cmd == CG4Q_CMD_SM2_ENC && len >= 2 && param[0] == 2) {
+        if ((u16)enc_msg_len + (u16)(len - 1) <= CG4Q_ENC_MSG_MAX) {
+            for (i = 0; i < (u8)(len - 1); i++) {
+                enc_msg[enc_msg_len + i] = param[1 + i];
+            }
+            enc_msg_len = (u16)(enc_msg_len + (u16)(len - 1));
+            out[0] = CG4Q_RESULT_OK;
+        } else {
+            enc_msg_len = 0;
+        }
+    } else if (cmd == CG4Q_CMD_SM2_ENC && len == 1 && param[0] == 3) {
+        /* 长短明文都走一次性加密。分步拼出来的密文云端解开会报系统错误。 */
+        enc_out_len = 0;
+        if ((enc_pub_len == 64) && (enc_msg_len > 0) && (enc_msg_len <= CG4Q_ENC_MSG_MAX)
+            && (se_sm2_encrypt(enc_pub, enc_msg, enc_msg_len, enc_out, sizeof(enc_out), &enc_out_len) == SE_TRUE)) {
+            out[0] = CG4Q_RESULT_OK;
+            out[1] = (u8)(enc_out_len & 0xFF);
+            out[2] = (u8)((enc_out_len >> 8) & 0xFF);
+            out_len = 3;
+        }
+        enc_pub_len = 0;
+        enc_msg_len = 0;
+    } else if (cmd == CG4Q_CMD_SM2_ENC && len == 1 && param[0] == 5) {
+        enc_stream_off = 0;
+        if ((enc_pub_len == 64) && (enc_msg_len > 128)
+            && (se_sm2_enc_begin(enc_pub, enc_blk) == SE_TRUE)) {
+            for (i = 0; i < 64; i++) {
+                enc_out[i] = enc_blk[i];
+            }
+            out[0] = CG4Q_RESULT_OK;
+        }
+    } else if (cmd == CG4Q_CMD_SM2_ENC && len == 1 && param[0] == 6) {
+        if (((u16)(enc_stream_off + 128) <= enc_msg_len)
+            && (se_sm2_enc_update(&enc_msg[enc_stream_off], enc_blk) == SE_TRUE)) {
+            for (i = 0; i < 128; i++) {
+                enc_out[96 + enc_stream_off + i] = enc_blk[i];
+            }
+            enc_stream_off = (u16)(enc_stream_off + 128);
+            out[0] = CG4Q_RESULT_OK;
+        }
+    } else if (cmd == CG4Q_CMD_SM2_ENC && len == 1 && param[0] == 7) {
+        u16 rem = (u16)(enc_msg_len - enc_stream_off);
+        if ((enc_stream_off <= enc_msg_len) && (rem < 128)
+            && (se_sm2_enc_final(rem ? &enc_msg[enc_stream_off] : enc_msg, rem, enc_c3, enc_blk) == SE_TRUE)) {
+            for (i = 0; i < 32; i++) {
+                enc_out[64 + i] = enc_c3[i];
+            }
+            for (i = 0; i < rem; i++) {
+                enc_out[96 + enc_stream_off + i] = enc_blk[i];
+            }
+            enc_out_len = (u16)(enc_msg_len + 96);
+            out[0] = CG4Q_RESULT_OK;
+            out[1] = (u8)(enc_out_len & 0xFF);
+            out[2] = (u8)((enc_out_len >> 8) & 0xFF);
+            out_len = 3;
+            enc_pub_len = 0;
+            enc_msg_len = 0;
+        }
+    } else if (cmd == CG4Q_CMD_SM2_ENC && len >= 2 && param[0] == 4) {
+        u16 off = param[1];
+        u8 n = 0;
+        if (len >= 3) {
+            off = (u16)(param[1] | ((u16)param[2] << 8));
+        }
+        if (off < enc_out_len) {
+            u16 left = (u16)(enc_out_len - off);
+            /* 剩余超过 255 时不能先转成 u8。292-32=260，低 8 位是 4。 */
+            if (left > 32) {
+                left = 32;
+            }
+            n = (u8)left;
+            out[0] = CG4Q_RESULT_OK;
+            out[1] = n;
+            for (i = 0; i < n; i++) {
+                out[2 + i] = enc_out[off + i];
+            }
+            out_len = (u8)(2 + n);
+        }
+    } else if (cmd == CG4Q_CMD_SM2_VFY && len == 1 && param[0] == 0) {
+        vfy_pub_len = 0;
+        vfy_msg_len = 0;
+        vfy_sig_len = 0;
+        out[0] = CG4Q_RESULT_OK;
+    } else if (cmd == CG4Q_CMD_SM2_VFY && len >= 2 && param[0] == 1) {
+        if ((u16)vfy_pub_len + (u16)(len - 1) <= 64) {
+            for (i = 0; i < (u8)(len - 1); i++) {
+                vfy_pub[vfy_pub_len + i] = param[1 + i];
+            }
+            vfy_pub_len = (u16)(vfy_pub_len + (u16)(len - 1));
+            out[0] = CG4Q_RESULT_OK;
+        } else {
+            vfy_pub_len = 0;
+        }
+    } else if (cmd == CG4Q_CMD_SM2_VFY && len >= 2 && param[0] == 2) {
+        if ((u16)vfy_msg_len + (u16)(len - 1) <= CG4Q_VFY_MSG_MAX) {
+            for (i = 0; i < (u8)(len - 1); i++) {
+                vfy_msg[vfy_msg_len + i] = param[1 + i];
+            }
+            vfy_msg_len = (u16)(vfy_msg_len + (u16)(len - 1));
+            out[0] = CG4Q_RESULT_OK;
+        } else {
+            vfy_msg_len = 0;
+        }
+    } else if (cmd == CG4Q_CMD_SM2_VFY && len >= 2 && param[0] == 3) {
+        if ((u16)vfy_sig_len + (u16)(len - 1) <= 64) {
+            for (i = 0; i < (u8)(len - 1); i++) {
+                vfy_sig[vfy_sig_len + i] = param[1 + i];
+            }
+            vfy_sig_len = (u16)(vfy_sig_len + (u16)(len - 1));
+            out[0] = CG4Q_RESULT_OK;
+        } else {
+            vfy_sig_len = 0;
+        }
+    } else if (cmd == CG4Q_CMD_SM2_VFY && len == 1 && param[0] == 4) {
+        if ((vfy_pub_len == 64) && (vfy_msg_len > 0) && (vfy_sig_len == 64)
+            && (se_sm2_verify(vfy_pub, vfy_msg, vfy_msg_len, vfy_sig) == SE_TRUE)) {
+            out[0] = CG4Q_RESULT_OK;
+        }
+        vfy_pub_len = 0;
+        vfy_msg_len = 0;
+        vfy_sig_len = 0;
     } else if (cmd == CG4Q_CMD_FW_PUB && len == 1 && param[0] == 2) {
         out[0] = (se_fw_pub_ready() == SE_TRUE) ? CG4Q_RESULT_OK : CG4Q_RESULT_FAIL;
     } else if (cmd == CG4Q_CMD_FW_PUB && len == 33 && param[0] == 0) {
@@ -412,18 +602,18 @@ int se_spi_poll(void)
 
     if (s_release_wait) {
         /*
-         * 正常仍等 40ms。节拍如果停了，g_ms 不变，这里用空转把 MISO 松开，
-         * 避免数据线一直被芯片拉住。
+         * 主机移出 64B 应答约 1ms。等 5ms 即松开 MISO，缩短与 8767 共享线的占用窗口。
+         * 节拍如果停了，g_ms 不变，这里用空转把 MISO 松开，避免数据线一直被芯片拉住。
          */
         if (g_ms != s_release_tick) {
             s_release_tick = g_ms;
             s_release_spin = 0;
-        } else if (++s_release_spin > 400000u) {
+        } else if (++s_release_spin > 50000u) {
             n = 0;
             spi_quiet_bus();
             return 2;
         }
-        if ((u32)(g_ms - s_release_ms) >= 40u) {
+        if ((u32)(g_ms - s_release_ms) >= 5u) {
             n = 0;
             spi_quiet_bus();
             return 2;
@@ -476,6 +666,11 @@ int se_spi_poll(void)
  * 全芯片休眠。正常时 WAKE_LP_PAD 保持高。置 POWER_CTRL.chip_sleep 后执行
  * WFI。唤醒只认该脚上的低脉冲，宽度至少 160ns；变回高电平约 300us 后从复位执行。
  */
+int se_spi_resp_pending(void)
+{
+    return s_resp_armed ? 1 : 0;
+}
+
 void se_idle_sleep(void)
 {
     u16 dump;
