@@ -602,18 +602,18 @@ int se_spi_poll(void)
 
     if (s_release_wait) {
         /*
-         * 主机移出 64B 应答约 1ms。等 5ms 即松开 MISO，缩短与 8767 共享线的占用窗口。
+         * 正常仍等 40ms。主机移走应答后，签名这种不复位的下一帧还要用这根线。
          * 节拍如果停了，g_ms 不变，这里用空转把 MISO 松开，避免数据线一直被芯片拉住。
          */
         if (g_ms != s_release_tick) {
             s_release_tick = g_ms;
             s_release_spin = 0;
-        } else if (++s_release_spin > 50000u) {
+        } else if (++s_release_spin > 400000u) {
             n = 0;
             spi_quiet_bus();
             return 2;
         }
-        if ((u32)(g_ms - s_release_ms) >= 5u) {
+        if ((u32)(g_ms - s_release_ms) >= 40u) {
             n = 0;
             spi_quiet_bus();
             return 2;
