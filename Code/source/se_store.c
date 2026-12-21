@@ -193,6 +193,7 @@ static u32 read_u32(const u8 *p)
 static SE_STATUS upgrade_v2(const u8 *page);
 static SE_STATUS upgrade_v3(const u8 *page);
 static SE_STATUS upgrade_v4(const u8 *page);
+static SE_STATUS fill_factory_psw(void);
 
 static SE_STATUS load_record(void)
 {
@@ -342,6 +343,9 @@ static SE_STATUS create_root(void)
     }
     g_rec.root_valid = SE_VALID;
     if (fill_sm2() != SE_TRUE) {
+        return SE_FALSE;
+    }
+    if (fill_factory_psw() != SE_TRUE) {
         return SE_FALSE;
     }
     return store_commit();
@@ -662,6 +666,38 @@ static se_admin_pwd_t *admin_slot(u8 id)
         return NULL;
     }
     return &g_rec.admin[id - 1u];
+}
+
+/* 仅第一次建档。数字按 0~9 存放，和门锁录入一致。 */
+static SE_STATUS fill_factory_slot(u8 id, const u8 pwd[SE_PWD_LEN])
+{
+    se_admin_pwd_t *slot;
+    u8 hash[SE_SM3_LEN];
+
+    slot = admin_slot(id);
+    if (slot == NULL) {
+        return SE_FALSE;
+    }
+    if (GetRandom(slot->salt, SE_SALT_LEN, 4) != SE_TRUE) {
+        return SE_FALSE;
+    }
+    if (hash_password(pwd, slot->salt, hash) != SE_TRUE) {
+        return SE_FALSE;
+    }
+    memcpy(slot->hash, hash, SE_SM3_LEN);
+    slot->valid = SE_VALID;
+    return SE_TRUE;
+}
+
+static SE_STATUS fill_factory_psw(void)
+{
+    static const u8 super_pwd[SE_PWD_LEN] = {1, 4, 7, 2, 5, 8, 3, 6};
+    static const u8 common_pwd[SE_PWD_LEN] = {1, 2, 3, 4, 5, 6, 7, 8};
+
+    if (fill_factory_slot(1, super_pwd) != SE_TRUE) {
+        return SE_FALSE;
+    }
+    return fill_factory_slot(2, common_pwd);
 }
 
 static u8 password_matches(const u8 pwd[SE_PWD_LEN], const se_admin_pwd_t *slot)
