@@ -91,18 +91,22 @@ int main(void)
         int alive;
 
         /* 应答之后数据线松开，SPI 仍可接收。
-         * 这里的 2 秒只决定什么时候进全芯片休眠。 */
+         * 醒着期间等休眠命令。主机一直不发，空闲满 3 分钟再睡。 */
         alive = se_spi_poll();
         if (alive != 0) {
             idle_ms = g_ms;
             quiet_spins = 0;
         }
         /*
-         * 应答还在发送缓冲里。主机这次要等 3 秒才来读。
-         * 若仍按 2 秒进休眠，MISO 会先松开，主机读到的全是 00。
-         * 从应答放进缓冲起保留 8 秒；没人来读再睡。
+         * 应答还在发送缓冲里。主机这次要等几秒才来读。
+         * 若这时进休眠，MISO 会先松开，主机读到的全是 00。
+         * 从应答放进缓冲起保留 8 秒；没人来读再按后面的条件睡。
          */
         if (se_spi_resp_pending() && ((u32)(g_ms - idle_ms) < 8000u)) {
+            quiet_spins = 0;
+            continue;
+        }
+        if (se_spi_releasing()) {
             quiet_spins = 0;
             continue;
         }
@@ -112,11 +116,17 @@ int main(void)
         } else if (alive == 0) {
             quiet_spins++;
         }
-        /* 节拍正常时仍是满 2 秒才睡。节拍停了，空转够久也要睡，不能停在 160MHz。 */
-        if (((u32)(g_ms - idle_ms) < 2000u) && (quiet_spins < 16000000u)) {
+        /*
+         * 正常只在收到休眠命令后睡。主机若一直不发，空闲满 3 分钟仍睡。
+         * 节拍停了，空转够久也要睡，不能停在 160MHz。
+         */
+        if (!se_spi_sleep_requested()
+            && ((u32)(g_ms - idle_ms) < 180000u)
+            && (quiet_spins < 16000000u)) {
             continue;
         }
         uart0_puts("\r\nIN\r\n");
+        se_spi_sleep_clear();
         se_idle_sleep();
         __enable_irq();
         dev1_clk_enable(SYSTICK_REFCLK_GATE_BIT);

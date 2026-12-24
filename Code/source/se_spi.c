@@ -3,6 +3,7 @@
 #include "spi.h"
 #include "cpr.h"
 #include "core_cm3.h"
+#include "chip_reg.h"
 
 #define CG4Q_FRAME_LEN      64
 #define CG4Q_TYPE_HOST      0x07
@@ -24,6 +25,7 @@
 #define CG4Q_CMD_MCU_CHK    0x3E
 #define CG4Q_CMD_SM2_ENC    0x3F
 #define CG4Q_CMD_SM2_VFY    0x40
+#define CG4Q_CMD_SLEEP      0x41
 #define CG4Q_VFY_MSG_MAX    96
 #define CG4Q_RESULT_OK      0x01
 #define CG4Q_RESULT_FAIL    0x00
@@ -37,7 +39,7 @@
  * 7258 和门锁共用这一根线。这根脚接着 SPI 就会被拉低，门锁的下一包被读成 00 00。
  * 留 40ms 给签名这种不复位、紧接着的下一帧。之后只把 MISO 改成输入，SPI 继续收。
  * 门锁的包不是芯片命令，线保持松开。真正的芯片命令到了，再把线接回去发应答。
- * 全芯片休眠仍由 main 里的 2 秒空闲决定，这里不延长。
+ * 板子醒着时芯片保持醒着。收到休眠命令，或主机一直不来满 3 分钟，才进全芯片休眠。
  */
 extern volatile u32 g_ms;
 
@@ -45,6 +47,7 @@ extern volatile u32 g_ms;
 #define MISO_BIT  (1u << 2)
 
 static u8 s_resp_armed;
+static u8 s_sleep_req;
 static u8 s_release_wait;
 static u32 s_release_ms;
 static u32 s_release_tick;
@@ -63,6 +66,37 @@ static void miso_drive(void)
 {
     GPIO->DS0 |= MISO_BIT;
     GPIO->MODE_SELECT0 &= ~MISO_BIT;
+}
+
+/* 计算期间拉低，算完拉高。7258 看到高电平再时钟读应答，避免提前读把空时钟吃掉。 */
+static void miso_gpio_level(u8 high)
+{
+    GPIO->PULL_UP0 &= ~MISO_BIT;
+    GPIO->PULL_DOWN0 &= ~MISO_BIT;
+    GPIO->MODE_SELECT0 |= MISO_BIT;
+    GPIO->DIR0 |= MISO_BIT;
+    GPIO->DS0 |= MISO_BIT;
+    if (high) {
+        GPIO->DATA0 |= MISO_BIT;
+    } else {
+        GPIO->DATA0 &= ~MISO_BIT;
+    }
+}
+
+static void se_delay_ms(u32 ms)
+{
+    u32 start = g_ms;
+    u32 last = g_ms;
+    u32 spin = 0;
+
+    while ((u32)(g_ms - start) < ms) {
+        if (g_ms != last) {
+            last = g_ms;
+            spin = 0;
+        } else if (++spin > 800000u) {
+            break;
+        }
+    }
 }
 
 static void spi_quiet_bus(void)
@@ -164,6 +198,33 @@ static void spi_rearm(void)
     spi_preload(zeros);
     miso_release();
     s_spi_quiet = 1;
+}
+
+static void spi_drop_early_clocks(void)
+{
+    u32 idle_ms = g_ms;
+    u32 spin = 0;
+
+    /* 计算期间主机不应再给时钟。没有残留字节就马上装应答。 */
+    if (SPI0->SPI_RXFL == 0) {
+        return;
+    }
+    while (1) {
+        if (SPI0->SPI_RXFL != 0) {
+            (void)SPI0->SPI_DATA;
+            idle_ms = g_ms;
+            spin = 0;
+            continue;
+        }
+        if (g_ms != idle_ms) {
+            if ((u32)(g_ms - idle_ms) >= 2u) {
+                break;
+            }
+            spin = 0;
+        } else if (++spin > 400000u) {
+            break;
+        }
+    }
 }
 
 static void handle_frame(const u8 *req, u8 *resp)
@@ -546,6 +607,10 @@ static void handle_frame(const u8 *req, u8 *resp)
         mcu_digest_ok = 0;
         st = se_mcu_check(mcu_ver, mcu_digest, mcu_sig);
         out[0] = (st == SE_FW_OK) ? CG4Q_RESULT_OK : st;
+    } else if (cmd == CG4Q_CMD_SLEEP && len == 0) {
+        /* 先把应答交出去。主机读完之后，main 再进全芯片休眠。 */
+        out[0] = CG4Q_RESULT_OK;
+        s_sleep_req = 1;
     } else if (cmd == CG4Q_CMD_AUDIT_GET) {
         if (se_audit_root_get(&out[1], &count) == SE_TRUE) {
             out[0] = CG4Q_RESULT_OK;
@@ -585,6 +650,7 @@ void se_spi_init(void)
      */
     GPIO->DS0 |= 0x0Fu;
     s_resp_armed = 0;
+    s_sleep_req = 0;
     s_release_wait = 0;
     spi_arm();
     spi_preload(zeros);
@@ -652,10 +718,20 @@ int se_spi_poll(void)
         return 0;
     }
     s_release_wait = 0;
+    miso_gpio_level(0);
     handle_frame(req, resp);
+    if (req[4] != CG4Q_CMD_SLEEP) {
+        s_sleep_req = 0;
+    }
+    /* 计算期间若线上有残留时钟，先丢掉，再装真正的应答。 */
+    spi_drop_early_clocks();
     spi_preload(resp);
-    if (s_spi_quiet) {
-        miso_drive();
+    miso_gpio_level(1);
+    /* 高电平保持 30ms，主机按 1ms 查询也能看到。随后切回 SPI，主机再来读。 */
+    se_delay_ms(30);
+    GPIO->DIR0 &= ~MISO_BIT;
+    miso_drive();
+    if (s_spi_quiet != 0) {
         s_spi_quiet = 0;
     }
     s_resp_armed = 1;
@@ -671,12 +747,27 @@ int se_spi_resp_pending(void)
     return s_resp_armed ? 1 : 0;
 }
 
+int se_spi_releasing(void)
+{
+    return s_release_wait ? 1 : 0;
+}
+
+int se_spi_sleep_requested(void)
+{
+    return s_sleep_req ? 1 : 0;
+}
+
+void se_spi_sleep_clear(void)
+{
+    s_sleep_req = 0;
+}
+
 void se_idle_sleep(void)
 {
     u16 dump;
 
     /*
-     * 空闲已经满 2 秒。接收标志卡着不掉时不能因此不睡，否则整机停在 10mA。
+     * 收到休眠命令，或保底空闲已经到了。接收标志卡着不掉时不能因此不睡，否则整机停在 10mA。
      * 先把残留字节读掉，再关掉 SPI。
      */
     /* 先松开 MISO，再关 SPI。线不能被拉进休眠。 */
