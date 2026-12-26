@@ -68,6 +68,9 @@ SE_STATUS se_pwd_enroll(u8 id, const u8 pwd[SE_PWD_LEN]);
 /* 删除某个管理员槽。 */
 SE_STATUS se_pwd_clear(u8 id);
 
+/* 恢复出厂：清掉 1~10 号槽，写回两把默认密码，并清零三套试错次数。根密钥和设备私钥不动。只写一次 Flash。 */
+SE_STATUS se_factory_restore(void);
+
 /* 在全部管理员槽里比较。匹配时 *slot 为 1~10，并清零密码计数。
  * 没有任何已登记密码时 *slot 为 0xFF，且不加计数。
  * 有登记但不匹配时 *slot 为 0，并加一。 */

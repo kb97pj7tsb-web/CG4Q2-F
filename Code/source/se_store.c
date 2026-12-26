@@ -777,6 +777,34 @@ SE_STATUS se_pwd_clear(u8 id)
     return store_commit();
 }
 
+SE_STATUS se_factory_restore(void)
+{
+    u8 id;
+    u8 i;
+    se_admin_pwd_t *slot;
+
+    if (g_ready == 0) {
+        return SE_FALSE;
+    }
+    for (id = 1; id <= SE_ADMIN_SLOTS; id++) {
+        slot = admin_slot(id);
+        slot->valid = 0;
+        for (i = 0; i < SE_SALT_LEN; i++) {
+            slot->salt[i] = 0;
+        }
+        for (i = 0; i < SE_SM3_LEN; i++) {
+            slot->hash[i] = 0;
+        }
+    }
+    if (fill_factory_psw() != SE_TRUE) {
+        return SE_FALSE;
+    }
+    g_rec.fail_face = 0;
+    g_rec.fail_pwd = 0;
+    g_rec.fail_temp = 0;
+    return store_commit();
+}
+
 SE_STATUS se_pwd_verify(const u8 *pwd, u8 len, u8 *slot_id)
 {
     u8 i;

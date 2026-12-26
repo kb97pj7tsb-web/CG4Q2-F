@@ -26,6 +26,7 @@
 #define CG4Q_CMD_SM2_ENC    0x3F
 #define CG4Q_CMD_SM2_VFY    0x40
 #define CG4Q_CMD_SLEEP      0x41
+#define CG4Q_CMD_FACTORY    0x42
 #define CG4Q_VFY_MSG_MAX    96
 #define CG4Q_RESULT_OK      0x01
 #define CG4Q_RESULT_FAIL    0x00
@@ -277,6 +278,8 @@ static void handle_frame(const u8 *req, u8 *resp)
         out[0] = (se_pwd_clear(param[0]) == SE_TRUE) ? CG4Q_RESULT_OK : CG4Q_RESULT_FAIL;
     } else if (cmd == CG4Q_CMD_ENROLL && len == (1u + SE_PWD_LEN)) {
         out[0] = (se_pwd_enroll(param[0], &param[1]) == SE_TRUE) ? CG4Q_RESULT_OK : CG4Q_RESULT_FAIL;
+    } else if (cmd == CG4Q_CMD_FACTORY && len == 0) {
+        out[0] = (se_factory_restore() == SE_TRUE) ? CG4Q_RESULT_OK : CG4Q_RESULT_FAIL;
     } else if (cmd == CG4Q_CMD_VERIFY && len == 0) {
         /* 只问有没有常驻密码，不加试错次数。 */
         out[0] = CG4Q_RESULT_OK;
